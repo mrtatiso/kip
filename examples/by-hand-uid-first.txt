@@ -1,0 +1,26 @@
+BEGIN:DATUM
+UID:Personal
+FN:Main email
+TYPE:email
+VALUE:luz@example.com
+END:DATUM
+
+BEGIN:DATUM
+FN:Personal
+TYPE:email
+VALUE:luz.old@example.com
+END:DATUM
+
+BEGIN:ACCOUNT
+FN:Bank
+BASE:Personal
+END:ACCOUNT
+
+BEGIN:ACCOUNT
+FN:Forum
+BASE:LUZ.OLD@example.com
+END:ACCOUNT
+
+BEGIN:VCARD
+FN:Ana López
+END:VCARD

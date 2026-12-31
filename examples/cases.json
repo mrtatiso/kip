@@ -89,7 +89,25 @@
  {
   "file": "version-2.txt",
   "what": "a version that nobody knows yet",
-  "refused": true
+  "refused": "unknown-version"
+ },
+ {
+  "file": "folded.txt",
+  "what": "long lines cut with a space or a tab, with CRLF: each one is joined again, and only then the escapes are read",
+  "values": {
+   "a": {
+    "FN": "Bank",
+    "NOTE": "One line that goes on after a space, a comma; a backslash \\ and\na new line with ñ and 🙂"
+   }
+  },
+  "lists": {
+   "a": {
+    "CATEGORIES": [
+     "Money",
+     "Work"
+    ]
+   }
+  }
  },
  {
   "file": "by-hand.txt",
@@ -123,7 +141,41 @@
  {
   "file": "by-hand-repeated.txt",
   "what": "a link by name when two cards have that name: the program asks, it never guesses",
-  "refused": true
+  "refused": "ambiguous-name"
+ },
+ {
+  "file": "by-hand-uid-first.txt",
+  "what": "a link is looked for as a UID first, and then as a name or a value, without counting capitals",
+  "links": {
+   "Bank": {
+    "BASE": [
+     "Main email"
+    ]
+   },
+   "Forum": {
+    "BASE": [
+     "Personal"
+    ]
+   }
+  },
+  "values": {
+   "Ana López": {
+    "VERSION": "3.0",
+    "N": ";Ana López;;;"
+   }
+  }
+ },
+ {
+  "file": "contacts-21.vcf",
+  "what": "a vCard 2.1 with QUOTED-PRINTABLE becomes 3.0",
+  "values": {
+   "José Peña": {
+    "VERSION": "3.0",
+    "N": "Peña;José;;;",
+    "TEL": "555 0103",
+    "NOTE": "First line\nSecond line, 1 = 1"
+   }
+  }
  },
  {
   "file": "contacts-en.vcf",

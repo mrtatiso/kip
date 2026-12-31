@@ -1,0 +1,15 @@
+BEGIN:VAULT
+VERSION:1
+END:VAULT
+BEGIN:ACCOUNT
+UID:a
+FN:Ba
+ nk
+NOTE:One line that goes on
+  after a space\, a comma\; a back
+	slash \\ and\Na new li
+ ne with ñ and 🙂
+CATEGORIES:Mon
+ ey,Wo
+	rk
+END:ACCOUNT
