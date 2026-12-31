@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Nothing can be loaded or sent: the browser itself blocks every connection. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>.kip demo</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#1c1c1c);--bar:light-dark(#f3f3f3,#252525);--ink:light-dark(#222,#ddd);--soft:light-dark(#666,#9a9a9a);
+  --rule:light-dark(#ddd,#363636);--over:light-dark(#f0f0f0,#292929);--on:light-dark(#dcdcdc,#3c3c3c);--red:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:grid;
+  grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 290px 340px;grid-template-areas:"head head head" "warn warn warn" "map side text" "foot foot foot"}
+button,summary{font:inherit;color:inherit;border:0;border-radius:3px;background:none;padding:3px 8px;min-height:24px;cursor:pointer;text-align:start}
+button:hover,summary:hover{background:var(--on)}
+button:disabled{opacity:.4;cursor:default;background:none}
+:focus-visible{outline:1px solid var(--ink);outline-offset:-1px}
+header{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 8px;background:var(--bar);border-bottom:1px solid var(--rule)}
+h1{font-size:13px;font-weight:600;margin:0 auto 0 4px}
+h2{font-size:13px;font-weight:600;margin:0}
+h3{font-size:12px;font-weight:400;color:var(--soft);margin:14px 0 3px}
+#warn{grid-area:warn;margin:0;padding:5px 12px;border-bottom:1px solid var(--rule)}
+#map{grid-area:map;overflow:auto;outline-offset:-2px}
+.row{display:grid;grid-template-columns:minmax(150px,1fr) 104px 80px 150px 26px;align-items:center;height:24px;padding-inline-end:4px;cursor:default;white-space:nowrap;user-select:none}
+.row>span{overflow:hidden;text-overflow:ellipsis;color:var(--soft);padding-inline-end:8px}
+.row>.name{display:flex;align-items:center;height:24px;color:inherit;padding-inline-start:6px}
+.name b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.name i{flex:none;width:16px;height:24px;margin-inline-start:0;border-inline-start:1px solid var(--rule);transform:translateX(8px)}
+.name u{flex:none;width:16px;text-align:center;text-decoration:none;color:var(--soft);line-height:24px}
+svg{flex:none;width:14px;height:14px;margin-inline-end:6px;fill:none;stroke:var(--soft);stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}
+.row button{padding:0;min-height:20px;width:22px;text-align:center;color:var(--soft);opacity:0}
+.row:hover button,.row.on button{opacity:1}
+.row:hover{background:var(--over)}
+.row.on{background:var(--on)}
+.row.alias .name b{color:var(--soft);font-style:italic}
+.row.dim{opacity:.45}
+.row.hit,.row.hit>span{color:var(--red)}.row.hit svg{stroke:var(--red)}
+.row.new{animation:in .9s}
+@keyframes in{from{background:var(--soft)}}
+.cols{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--rule);font-size:12px}
+.cols>span:first-child{padding-inline-start:12px}
+#side{grid-area:side;overflow:auto;padding:8px 12px 20px;border-inline-start:1px solid var(--rule)}
+#side p{margin:2px 0;color:var(--soft)}
+#side .note{color:var(--red);margin:10px 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.acts button{border:1px solid var(--rule)}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-inline:-8px}
+.add>button{padding-inline-start:22px;text-indent:-14px}
+.add>button::before{text-indent:0;content:"+";color:var(--soft);display:inline-block;width:14px}
+details{display:contents}
+summary{list-style:none;color:var(--soft);grid-column:2;grid-row:1}
+summary::-webkit-details-marker{display:none}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;padding:2px 8px 6px 22px}
+.chips button{border:1px solid var(--rule);min-height:22px;padding:1px 7px}
+details:not([open]) .chips{display:none}
+ul{list-style:none;margin:0 -8px;padding:0}
+li button{width:100%}
+li b{font-weight:400}li span{color:var(--soft)}
+#text{grid-area:text;display:flex;flex-direction:column;border-inline-start:1px solid var(--rule)}
+#text>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:5px 8px 5px 12px;border-bottom:1px solid var(--rule)}
+#text p{margin:0;font-size:12px;color:var(--soft);grid-area:2/1/auto/-1}
+#copy{grid-area:1/2}
+pre{margin:0;padding:6px 12px 16px;overflow:auto;flex:1;font:12px/1.5 ui-monospace,Consolas,Menlo,monospace}
+pre div{white-space:pre;min-height:1.5em;padding:0 12px;margin:0 -12px;width:max-content;min-width:calc(100% + 24px)}
+pre .on{background:var(--over)}
+footer{grid-area:foot;padding:2px 12px;background:var(--bar);border-top:1px solid var(--rule);color:var(--soft);font-size:12px}
+#menu{position:fixed;z-index:9;background:var(--bg);border:1px solid var(--rule);border-radius:4px;box-shadow:0 4px 14px #0003;padding:4px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto}
+#menu button{display:block;width:100%}
+#menu hr{border:0;border-top:1px solid var(--rule);margin:4px 0}
+@media(max-width:1100px){body{grid-template:auto auto minmax(0,1fr) minmax(0,32%) auto/minmax(0,1fr) 280px;grid-template-areas:"head head" "warn warn" "map side" "text side" "foot foot"}
+  #text{border-inline-start:0;border-top:1px solid var(--rule)}
+  .row{grid-template-columns:minmax(150px,1fr) 100px 130px 26px}.row>.type{display:none}}
+@media(max-width:680px){body{height:auto;display:block}
+  #map{height:50vh;height:50dvh;border-bottom:1px solid var(--rule)}#side{border:0}
+  .row{grid-template-columns:minmax(0,1fr) 98px 32px}.row>.value{display:none}}
+@media(pointer:coarse){.row,.row>.name,.name i{height:36px}.name u{line-height:36px;width:22px}.row button{opacity:1;min-height:34px;width:30px}button,summary{min-height:36px}.chips button{min-height:34px}.cols{height:26px}}
+@media(prefers-reduced-motion:reduce){.row.new{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <button id="undo"></button>
+  <button id="sample"></button>
+  <button id="clear"></button>
+  <button id="lang"></button>
+</header>
+<p id="warn"></p>
+<main id="map" role="tree" tabindex="0"></main>
+<section id="side" aria-live="polite"></section>
+<section id="text"><div><h2 id="cardsTitle"></h2><p id="cardsNote"></p><button id="copy"></button></div><pre id="cards" tabindex="0"></pre></section>
+<footer id="count"></footer>
+<div id="menu" role="menu" hidden></div>
+<noscript>This demo needs JavaScript. It runs only in this page.</noscript>
+
+<script>
+{
+'use strict'
+// A demo of the .kip format (SPEC.md): how the cards hang from each other.
+// There is no field to type in and no file to open, on purpose: everything here is invented.
+// It doesn't seal, save or send anything.
+
+// ---------------------------------------------------------------- texts
+const TEXT = {
+  en: {
+    title: 'How a .kip connects', undo: 'Undo', sample: 'Example', clear: 'Start empty', lang: 'Español',
+    warn: '<b>Everything here is invented.</b> A real map like this is sensitive. This demo doesn’t encrypt or save: for real data, use a program and an encryption you trust.',
+    cards: 'Cards', cardsNote: 'Open text, links by name. It isn’t a .kip until a program seals it.', copy: 'Copy', copied: 'Copied', select: 'Selected, now copy it',
+    you: 'You', add: n => `Add from ${n}`, or: 'existing', orLong: 'Connect one you already have', alias: 'A link to something in another branch',
+    cols: ['Name', 'Relation', 'Type', 'Value'], count: (n, k) => `${n} items, ${k} links`, links: 'Connected to', none: 'Nothing yet. Add a branch.',
+    lose: 'What if I lose it?', leak: 'What if they have a leak?', back: 'Back', del: 'Delete',
+    lost: (n, k) => k ? `Without ${n}, ${k === 1 ? '1 thing is' : k + ' things are'} in trouble:` : `Nothing here depends on ${n}.`,
+    out: (n, k) => k ? `If ${n} had a leak, this could be out. The map only says that they have it, not that it leaked:` : `As far as this map knows, ${n} has none of your data.`,
+    circle: 'This is a circle: they depend on each other, so losing one can mean losing both.',
+    meNote: 'Everything in the file is yours, so these branches need no link in the cards.',
+    kind: {email: 'Email', phone: 'Phone', address: 'Address', document: 'Document', photo: 'Photo', account: 'Account', person: 'Person'},
+    why: {BASE: 'opened with', 'VERIFIED-BY': 'recovers with', 'LOGIN-WITH': 'signs in with'},
+  },
+  es: {
+    title: 'Cómo se conecta un .kip', undo: 'Deshacer', sample: 'Ejemplo', clear: 'Empezar vacío', lang: 'English',
+    warn: '<b>Aquí todo es inventado.</b> Un mapa real como este es sensible. Esta demo no cifra ni guarda: para datos reales, usa un programa y un cifrado en los que confíes.',
+    cards: 'Tarjetas', cardsNote: 'Texto abierto, con enlaces por nombre. No es un .kip hasta que un programa lo cifra.', copy: 'Copiar', copied: 'Copiado', select: 'Seleccionado, ahora cópialo',
+    you: 'Tú', add: n => `Agregar desde ${n}`, or: 'existente', orLong: 'Conectar algo que ya tienes', alias: 'Un enlace a algo de otra rama',
+    cols: ['Nombre', 'Relación', 'Tipo', 'Valor'], count: (n, k) => `${n} elementos, ${k} enlaces`, links: 'Conexiones', none: 'Todavía nada. Agrega una rama.',
+    lose: '¿Y si lo pierdo?', leak: '¿Y si se le filtra?', back: 'Volver', del: 'Borrar',
+    lost: (n, k) => k ? `Sin ${n}, ${k === 1 ? 'hay 1 cosa' : `hay ${k} cosas`} en problemas:` : `Aquí nada depende de ${n}.`,
+    out: (n, k) => k ? `Si ${n} tuviera una filtración, esto podría salir. El mapa solo dice que lo tiene, no que se filtró:` : `Hasta donde sabe este mapa, ${n} no tiene datos tuyos.`,
+    circle: 'Esto es un círculo: dependen entre sí, y perder uno puede significar perder los dos.',
+    meNote: 'Todo lo que hay en el archivo es tuyo, así que estas ramas no necesitan enlace en las tarjetas.',
+    kind: {email: 'Correo', phone: 'Teléfono', address: 'Dirección', document: 'Documento', photo: 'Foto', account: 'Cuenta', person: 'Persona'},
+    why: {BASE: 'se abrió con', 'VERIFIED-BY': 'se recupera con', 'LOGIN-WITH': 'entra con'},
+  },
+}
+
+// What a line says, read from the card that is pointed to, and from the card that has the link. [en, es]
+const SAYS = {
+  'BASE':        [['opens', 'abre'], ['opened with', 'abierta con']],
+  'VERIFIED-BY': [['recovers', 'recupera'], ['recovers with', 'se recupera con']],
+  'HAS':         [['known by', 'lo conoce'], ['knows', 'conoce']],
+  'X-KIP-HAS':   [['held by', 'lo tiene'], ['has', 'tiene']],
+  'SHARED-WITH': [['also uses', 'también usa'], ['shared with', 'compartida con']],
+  'LOGIN-WITH':  [['signs in to', 'da entrada a'], ['signs in with', 'entra con']],
+}
+const ONE = ['BASE', 'LOGIN-WITH']                    // the rest are lists (SPEC 4)
+const DATA = ['email', 'phone', 'address', 'document', 'photo']
+
+// What makes sense to add from each thing: [link, who has it, what is made, en, es].
+// "new" = the link is written in the new card; "this" = in the one you are looking at.
+const FROM_DATUM = [['HAS', 'new', 'account', 'An account that knows it', 'Una cuenta que lo conoce'],
+                    ['X-KIP-HAS', 'new', 'person', 'A person who has it', 'Una persona que lo tiene']]
+const FROM = {
+  me: [['', '', 'email', 'An email', 'Un correo'], ['', '', 'phone', 'A phone', 'Un teléfono'], ['', '', 'document', 'A document', 'Un documento'],
+       ['', '', 'address', 'An address', 'Una dirección'], ['', '', 'photo', 'A photo', 'Una foto'],
+       ['', '', 'account', 'An account', 'Una cuenta'], ['', '', 'person', 'A person', 'Una persona']],
+  email: [['BASE', 'new', 'account', 'An account opened with it', 'Una cuenta abierta con él'],
+          ['VERIFIED-BY', 'new', 'account', 'An account it recovers', 'Una cuenta que recupera'],
+          ['VERIFIED-BY', 'this', 'phone', 'The phone that recovers it', 'El teléfono que lo recupera'],
+          ['VERIFIED-BY', 'this', 'email', 'Another email that recovers it', 'Otro correo que lo recupera'],
+          ['VERIFIED-BY', 'new', 'email', 'Another email it recovers', 'Otro correo que recupera'],
+          ...FROM_DATUM],
+  phone: [['X-KIP-HAS', 'new', 'person', 'A contact who has this number', 'Un contacto que tiene este número'],
+          ['VERIFIED-BY', 'new', 'email', 'An email it recovers', 'Un correo que recupera'],
+          ['BASE', 'new', 'account', 'An account opened with this number', 'Una cuenta abierta con este número'],
+          ['VERIFIED-BY', 'new', 'account', 'An account it recovers', 'Una cuenta que recupera'],
+          ['HAS', 'new', 'account', 'An account that knows it', 'Una cuenta que lo conoce']],
+  document: FROM_DATUM,
+  address: FROM_DATUM,
+  photo: FROM_DATUM,
+  account: [['LOGIN-WITH', 'new', 'account', 'An account you enter with this one', 'Una cuenta a la que entras con esta'],
+            ['LOGIN-WITH', 'this', 'account', 'The account that signs you in here', 'La cuenta con la que entras aquí'],
+            ['BASE', 'this', 'email', 'The email it was opened with', 'El correo con el que se abrió'],
+            ['VERIFIED-BY', 'this', 'email', 'An email that recovers it', 'Un correo que la recupera'],
+            ['VERIFIED-BY', 'this', 'phone', 'A phone that recovers it', 'Un teléfono que la recupera'],
+            ['HAS', 'this', 'phone', 'A phone it knows', 'Un teléfono que conoce'],
+            ['HAS', 'this', 'document', 'A document it knows', 'Un documento que conoce'],
+            ['HAS', 'this', 'address', 'An address it knows', 'Una dirección que conoce'],
+            ['SHARED-WITH', 'this', 'person', 'A person who uses it too', 'Una persona que también la usa']],
+  person: [['X-KIP-HAS', 'this', 'phone', 'A phone of yours they have', 'Un teléfono tuyo que tiene'],
+           ['X-KIP-HAS', 'this', 'email', 'An email of yours they have', 'Un correo tuyo que tiene'],
+           ['X-KIP-HAS', 'this', 'address', 'An address of yours they know', 'Una dirección tuya que conoce'],
+           ['X-KIP-HAS', 'this', 'photo', 'A photo you gave them', 'Una foto que le diste'],
+           ['X-KIP-HAS', 'this', 'document', 'A document you gave them', 'Un documento que le diste'],
+           ['SHARED-WITH', 'new', 'account', 'An account you share', 'Una cuenta que comparten']],
+}
+
+// Invented things: [en, es, value]. Emails are @example.com and phones 555 01xx, which belong to nobody.
+const MADE = {
+  email: [['Personal', 'Personal', 'luz'], ['Work', 'Trabajo', 'luz.work'], ['Old email', 'Correo viejo', 'luz.old'], ['Shopping', 'Compras', 'luz.shop'], ['School', 'Escuela', 'luz.school'], ['Newsletters', 'Boletines', 'luz.news']],
+  phone: [['My phone', 'Mi teléfono'], ['Work phone', 'Teléfono del trabajo'], ['Home phone', 'Teléfono de casa'], ['Old number', 'Número viejo']],
+  address: [['Home', 'Casa', '12 Example Street'], ['Office', 'Oficina', '40 Sample Avenue'], ['Parents’ house', 'Casa de mis papás', '7 Invented Road']],
+  document: [['Passport', 'Pasaporte'], ['Driving license', 'Licencia de conducir'], ['Birth certificate', 'Acta de nacimiento'], ['Rental contract', 'Contrato de renta'], ['Diploma', 'Título']],
+  photo: [['Beach photo', 'Foto de la playa'], ['Birthday photo', 'Foto del cumpleaños'], ['ID photo', 'Foto de credencial'], ['Family photo', 'Foto familiar']],
+  person: [['Ana', 'Ana'], ['Leo', 'Leo'], ['Marta', 'Marta'], ['Hugo', 'Hugo'], ['Sara', 'Sara'], ['Iker', 'Iker'], ['Nora', 'Nora']],
+  account: [['Bank', 'Banco'], ['Social network', 'Red social'], ['Online store', 'Tienda en línea'], ['Airline', 'Aerolínea'], ['Forum', 'Foro'], ['Health clinic', 'Clínica']],
+}
+const ACCOUNTS = {                                    // accounts that fit the way they are added
+  'LOGIN-WITH': [['Music', 'Música'], ['Games', 'Juegos'], ['Recipes', 'Recetas'], ['Maps', 'Mapas'], ['Podcasts', 'Pódcasts']],
+  'SHARED-WITH': [['Movies', 'Películas'], ['Family calendar', 'Calendario familiar'], ['Shared albums', 'Álbumes compartidos']],
+  phone: [['Messages', 'Mensajes'], ['Taxi', 'Taxi'], ['Food delivery', 'Comida a domicilio'], ['Parking', 'Estacionamiento']],
+  document: [['Insurance', 'Seguro'], ['Airline', 'Aerolínea'], ['Bank', 'Banco'], ['Tax office', 'Impuestos']],
+  'LOGIN-WITH this': [['Mail provider', 'Proveedor de correo'], ['Company login', 'Acceso de la empresa']],
+}
+
+// ---------------------------------------------------------------- the cards
+const $ = id => document.getElementById(id)
+let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'
+let cards, at, mode = '', fresh = '', next, past = []
+const t = () => TEXT[lang]
+const L = pair => pair[lang === 'es' ? 1 : 0]
+const get = id => cards.find(c => c.id === id)
+const nameOf = c => L(c.name)
+const called = c => c.id === 'me' ? t().you : nameOf(c)
+const linksOf = (c, field) => c.links[field] || []
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+
+function make(type, from, hint) {
+  const list = type === 'account' && ACCOUNTS[hint] || MADE[type]
+  const mine = cards.filter(c => (c.type === 'me' ? 'person' : c.type === 'account' || c.type === 'person' ? c.type : 'datum') === (DATA.includes(type) ? 'datum' : type))
+  // No two alike in either language, or a link by name wouldn't know which one it means (SPEC 6)
+  const free = n => !mine.some(c => c.name[0] === n[0] || c.name[1] === n[1])
+  let n = 1, pick
+  while (!(pick = list.map(x => n > 1 ? [`${x[0]} ${n}`, `${x[1]} ${n}`, x[2]] : x).find(free))) n++
+  const id = 'c' + next++, num = String(next % 100).padStart(2, '0')
+  const user = pick[0].toLowerCase().replace(/ /g, '.')
+  const value = {email: `${pick[2]}${n > 1 ? n : ''}@example.com`, phone: `555 01${num}`, address: pick[2], person: `${user}@example.com`}[type] || ''
+  const c = {id, type, name: [pick[0], pick[1]], value, parent: from, links: {}}
+  cards.push(c)
+  return c
+}
+
+function link(holder, field, target) {
+  holder.links[field] = ONE.includes(field) ? [target.id] : [...new Set([...linksOf(holder, field), target.id])]
+}
+
+function branch(from, [field, who, type]) {
+  const c = make(type, from.id, field === 'LOGIN-WITH' && who === 'this' ? 'LOGIN-WITH this' : ACCOUNTS[field] ? field : from.type)
+  if (field) who === 'new' ? link(c, field, from) : link(from, field, c)
+  return c
+}
+
+// Whether this branch can be added, and which cards already there could take its place
+const open = (from, [field, who]) => !(who === 'this' && ONE.includes(field) && linksOf(from, field).length)
+function already(from, [field, who, type]) {
+  if (!field) return []
+  return cards.filter(c => {
+    if (c === from || c.type !== type) return false
+    const [holder, target] = who === 'new' ? [c, from] : [from, c]
+    return !linksOf(holder, field).includes(target.id) && !(ONE.includes(field) && linksOf(holder, field).length)
+  })
+}
+
+// Every link of a card, from both sides: [field, the other card, whether the link is written in this one]
+function around(c) {
+  const out = []
+  for (const f in c.links) for (const id of c.links[f]) out.push([f, get(id), true])
+  for (const o of cards) for (const f in o.links) if (o.links[f].includes(c.id)) out.push([f, o, false])
+  return out
+}
+
+// What would be in trouble without a card (SPEC 4): follows the links and visits each card once
+function dependsOn(card) {
+  const found = new Map(), todo = [card]
+  let circle = false
+  while (todo.length) {
+    const x = todo.shift()
+    for (const c of cards) for (const f of ['BASE', 'VERIFIED-BY', 'LOGIN-WITH']) {
+      if (!linksOf(c, f).includes(x.id)) continue
+      if (c === card) circle = true
+      else if (!found.has(c)) { found.set(c, [f, x]); todo.push(c) }
+    }
+  }
+  return {found, circle}
+}
+
+function remove(c) {
+  cards = cards.filter(x => x !== c)
+  for (const x of cards) for (const f in x.links) {
+    x.links[f] = x.links[f].filter(id => id !== c.id)
+    if (!x.links[f].length) delete x.links[f]
+  }
+  const under = (x, top) => { for (; x; x = get(x.parent)) if (x === top) return true; return false }
+  for (const x of cards) if (x.parent === c.id) {     // its branches hang from something else they are linked to, or from you
+    x.parent = 'me'
+    const other = around(x).map(l => l[1]).find(o => !under(o, x))
+    if (other) x.parent = other.id
+  }
+  at = get(c.parent) ? c.parent : 'me'
+}
+
+// ---------------------------------------------------------------- the cards as text (SPEC 6)
+const esc = s => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;')
+function written() {
+  const out = [['== VAULT ==', ''], ['BEGIN:VAULT', ''], ['VERSION:1', ''], [`ME:${esc(nameOf(get('me')))}`, ''], ['END:VAULT', ''], ['', '']]
+  const part = (title, list, kind) => {
+    if (!list.length) return
+    out.push([`== ${title} ==`, ''])
+    for (const c of list) {
+      const lines = [`BEGIN:${kind}`, `FN:${esc(nameOf(c))}`]
+      if (kind === 'DATUM') lines.push(`TYPE:${c.type}`, ...c.value ? [`VALUE:${esc(c.value)}`] : [])
+      if (kind === 'VCARD' && c.value) lines.push(`EMAIL:${c.value}`)
+      for (const f in c.links) lines.push(`${f}:${c.links[f].map(id => esc(nameOf(get(id)))).join(',')}`)
+      out.push(...[...lines, `END:${kind}`].map(x => [x, c.id]), ['', ''])
+    }
+  }
+  part('MY DATA', cards.filter(c => DATA.includes(c.type)), 'DATUM')
+  part('MY ACCOUNTS', cards.filter(c => c.type === 'account'), 'ACCOUNT')
+  part('PEOPLE', cards.filter(c => c.type === 'me' || c.type === 'person'), 'VCARD')
+  return out
+}
+
+// ---------------------------------------------------------------- the screen
+const says = (field, holder) => L(SAYS[field][holder ? 1 : 0])
+const ICON = {                                        // 14 × 14, only lines
+  me: 'M7 7a2.7 2.7 0 1 0 0-5.4A2.7 2.7 0 0 0 7 7zM2 12.5c.4-2.6 2.300-3.800 5-3.800s4.600 1.200 5 3.800z',
+  email: 'M1.500 3h11v8h-11zM1.500 3.500 7 7.800l5.500-4.300',
+  phone: 'M4 1.500h6v11H4zM6.300 10.800h1.400',
+  address: 'M1.500 7 7 2l5.500 5M3 6v6.500h8V6',
+  document: 'M3 1.500h5l3 3v8H3zM8 1.500v3h3',
+  photo: 'M1.500 2.500h11v9h-11zM1.500 9.500l3-3 3 3 2-2 3 2.500M9 5h.2',
+  account: 'M1.500 2.500h11v9h-11zM1.500 5h11',
+}
+ICON.person = ICON.me
+const shut = new Set()                                // the folders that are closed
+
+function icon(type) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  s.setAttribute('viewBox', '0 0 14 14'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[type]); s.append(p)
+  return s
+}
+
+function affected() {
+  const c = get(at)
+  if (mode === 'lose') return new Set(dependsOn(c).found.keys())
+  if (mode === 'leak') return new Set(['HAS', 'X-KIP-HAS'].flatMap(f => linksOf(c, f)).map(get))
+  return new Set()
+}
+
+// What is inside each folder: its branches and, like a shortcut, what it is linked to in another place
+const branches = c => cards.filter(x => x.parent === c.id)
+const shortcuts = c => around(c).filter(([, o]) => o.parent !== c.id && c.parent !== o.id)
+
+function drawMap() {
+  const hit = affected(), rows = []
+  const row = (c, depth, rel, alias) => {
+    const inside = alias ? 0 : branches(c).length + shortcuts(c).length, closed = shut.has(c.id), on = !alias && c.id === at
+    const twist = el('u', {textContent: inside ? closed ? '▸' : '▾' : ''})
+    if (inside) twist.onclick = e => { e.stopPropagation(); fold(c, !closed) }
+    const r = el('div', {className: ['row', on && 'on', alias && 'alias', hit.has(c) && 'hit', mode && c.id !== at && !hit.has(c) && 'dim', !alias && c.id === fresh && 'new'].filter(Boolean).join(' ')},
+      el('span', {className: 'name'}, ...Array.from({length: depth}, () => el('i')), twist, icon(c.type), el('b', {textContent: called(c) + (alias ? ' ↗' : '')})),
+      el('span', {textContent: rel}), el('span', {className: 'type', textContent: c.type === 'me' ? '' : t().kind[c.type]}),
+      el('span', {className: 'value', textContent: c.type === 'me' ? nameOf(c) : c.value}))
+    r.setAttribute('role', 'treeitem'); r.setAttribute('aria-level', depth + 1); r.setAttribute('aria-selected', on)
+    if (inside) r.setAttribute('aria-expanded', !closed)
+    if (alias) r.title = t().alias
+    else { r.dataset.id = c.id; r.id = 'row-' + c.id }
+    r.onclick = () => go(c.id)
+    r.ondblclick = () => { if (inside) fold(c, !shut.has(c.id)) }
+    r.oncontextmenu = e => { e.preventDefault(); go(c.id); menu(e.clientX, e.clientY) }
+    if (!alias) r.append(el('button', {textContent: '+', tabIndex: -1, title: t().add(called(c)), ariaLabel: t().add(called(c)),
+      onclick: e => { e.stopPropagation(); const b = e.target.getBoundingClientRect(); go(c.id); menu(b.left, b.bottom) }}))
+    rows.push(r)
+    if (!inside || closed) return
+    for (const k of branches(c)) {
+      const l = around(c).find(l => l[1] === k)
+      row(k, depth + 1, l ? says(l[0], l[2]) : '')
+    }
+    for (const [f, o, holder] of shortcuts(c)) row(o, depth + 1, says(f, holder), true)
+  }
+  row(get('me'), 0, '')
+  const head = el('div', {className: 'row cols'}, ...t().cols.map((x, i) => el('span', {textContent: x, className: ['', '', 'type', 'value'][i]})))
+  head.setAttribute('role', 'presentation')
+  $('map').replaceChildren(head, ...rows)
+  $('map').setAttribute('aria-activedescendant', 'row-' + at)
+  $('count').textContent = t().count(cards.length - 1, cards.reduce((n, c) => n + Object.values(c.links).flat().length, 0))
+}
+
+function fold(c, close) { close ? shut.add(c.id) : shut.delete(c.id); draw() }
+function reveal(id) { for (let c = get(get(id).parent); c; c = get(c.parent)) shut.delete(c.id) }
+function show(id) {                                   // brings a row into view inside the tree, without moving the page
+  const m = $('map'), r = $('row-' + id)
+  if (!r) return
+  const y = r.offsetTop - m.offsetTop
+  if (y < m.scrollTop + 30) m.scrollTop = y - 30
+  else if (y + r.offsetHeight > m.scrollTop + m.clientHeight) m.scrollTop = y + r.offsetHeight - m.clientHeight + 8
+}
+
+// What can be done with the selected thing: the same for the panel and for the menu
+const adds = c => FROM[c.type].filter(b => open(c, b)).map(b => [b, L([b[3], b[4]]), () => change(() => { shut.delete(c.id); fresh = branch(c, b).id })])
+const turn = m => { mode = mode === m ? '' : m; if (mode) affected().forEach(c => reveal(c.id)); draw() }
+function acts(c) {
+  const out = []
+  if (['email', 'phone', 'account'].includes(c.type)) out.push(['lose', t().lose, () => turn('lose')])
+  if (['account', 'person'].includes(c.type)) out.push(['leak', t().leak, () => turn('leak')])
+  if (c.type !== 'me') out.push(['del', t().del, () => change(() => remove(c))])
+  return out
+}
+
+function menu(x, y) {
+  const m = $('menu'), c = get(at)
+  const item = ([, text, f], plus) => { const b = el('button', {textContent: plus + text, onclick: () => { hide(); f() }}); b.setAttribute('role', 'menuitem'); return b }
+  const more = acts(c).map(a => item(a, ''))
+  m.replaceChildren(...adds(c).map(a => item(a, '+ ')), ...more.length ? [el('hr'), ...more] : [])
+  m.hidden = false
+  m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px'
+  m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px'
+  m.querySelector('button').focus()
+}
+function hide() { if (!$('menu').hidden) { $('menu').hidden = true; $('map').focus({preventScroll: true}) } }
+
+function drawSide() {
+  const c = get(at), s = $('side'), isMe = c.type === 'me'
+  s.replaceChildren(el('h2', {textContent: called(c)}), el('p', {textContent: isMe ? t().meNote : t().kind[c.type] + (c.value ? ' · ' + c.value : '')}))
+  const buttons = mode ? [['', t().back, () => turn(mode)]] : acts(c)
+  if (buttons.length) s.append(el('div', {className: 'acts'}, ...buttons.map(([id, text, f]) => { const b = el('button', {textContent: text, onclick: f}); b.dataset.act = id; return b })))
+
+  const list = rows => el('ul', {}, ...rows.map(([text, x]) => el('li', {}, el('button', {onclick: () => go(x.id)}, el('b', {textContent: called(x)}), ' ', el('span', {textContent: text})))))
+  const {found, circle} = dependsOn(c)
+  if (mode === 'lose') {
+    s.append(el('p', {className: 'note', textContent: t().lost(called(c), found.size)}), list([...found].map(([x, [f, y]]) => [`${t().why[f]} ${called(y)}`, x])))
+    if (circle) s.append(el('p', {textContent: t().circle}))
+    return
+  }
+  if (mode === 'leak') {
+    const out = [...affected()]
+    s.append(el('p', {className: 'note', textContent: t().out(called(c), out.length)}), list(out.map(x => [t().kind[x.type], x])))
+    return
+  }
+  s.append(el('h3', {textContent: t().add(called(c))}))
+  for (const [b, text, f] of adds(c)) {
+    const row = el('div', {className: 'add'}, el('button', {textContent: text, onclick: f}))
+    const have = already(c, b)
+    if (have.length) row.append(el('details', {}, el('summary', {textContent: t().or, title: t().orLong}),
+      el('div', {className: 'chips'}, ...have.map(x => el('button', {textContent: called(x), onclick: () => change(() => { shut.delete(c.id); b[1] === 'new' ? link(x, b[0], c) : link(c, b[0], x) })})))))
+    s.append(row)
+  }
+  if (isMe) return
+  const near = around(c)
+  s.append(el('h3', {textContent: t().links}))
+  s.append(near.length ? list(near.map(([f, x, holder]) => [says(f, holder), x])) : el('p', {textContent: t().none}))
+  if (circle) s.append(el('p', {textContent: t().circle}))
+}
+
+function drawText() {
+  const pre = $('cards')
+  pre.replaceChildren(...written().map(([line, id]) => el('div', {textContent: line || '\n', className: id && id === at ? 'on' : ''})))
+  const on = pre.querySelector('.on')
+  if (on) pre.scrollTop = on.offsetTop - pre.offsetTop - 30
+}
+
+function draw() {
+  const had = $('side').contains(document.activeElement) && document.activeElement.textContent
+  document.documentElement.lang = lang
+  for (const k of ['title', 'undo', 'sample', 'clear', 'lang', 'copy']) $(k).textContent = t()[k]
+  $('warn').innerHTML = t().warn                      // a fixed text of this page
+  $('cardsTitle').textContent = t().cards
+  $('cardsNote').textContent = t().cardsNote
+  $('map').setAttribute('aria-label', t().title)
+  $('undo').disabled = !past.length
+  drawMap(); drawSide(); drawText()
+  show(at)
+  if (fresh) show(fresh)
+  fresh = ''
+  if (had) ([...$('side').querySelectorAll('button')].find(b => b.textContent === had) || $('map')).focus({preventScroll: true})
+}
+
+// ---------------------------------------------------------------- what can be done
+function go(id) {
+  if (id !== at) $('side').scrollTop = 0
+  if (id === at && !mode && $('row-' + id)) return    // so that a double click lands on the same row
+  at = id; mode = ''
+  reveal(id)
+  draw()
+}
+function change(f) {
+  past.push(JSON.stringify([cards, at, next]))
+  mode = ''
+  f()
+  draw()
+}
+function undo() { if (past.length) { [cards, at, next] = JSON.parse(past.pop()); mode = ''; reveal(at); draw() } }
+function empty() {
+  cards = [{id: 'me', type: 'me', name: ['Luz', 'Luz'], value: '', parent: '', links: {}}]
+  at = 'me'; next = 1
+  shut.clear()
+}
+function sample() {
+  empty()
+  const add = (from, field, who, type) => branch(from, [field, who, type]), me = get('me')
+  const phone = add(me, '', '', 'phone')
+  const email = add(phone, 'VERIFIED-BY', 'new', 'email')
+  const bank = add(email, 'BASE', 'new', 'account')
+  add(bank, 'HAS', 'this', 'document')
+  link(bank, 'HAS', phone)
+  const social = add(email, 'BASE', 'new', 'account')
+  add(social, 'LOGIN-WITH', 'new', 'account')
+  add(social, 'LOGIN-WITH', 'new', 'account')
+  add(phone, 'BASE', 'new', 'account')
+  const ana = add(phone, 'X-KIP-HAS', 'new', 'person')
+  add(ana, 'X-KIP-HAS', 'this', 'photo')
+  const work = add(me, '', '', 'email')
+  const shop = add(work, 'BASE', 'new', 'account')
+  const home = add(me, '', '', 'address')
+  link(shop, 'HAS', home)
+  link(ana, 'X-KIP-HAS', home)
+  at = phone.id
+}
+$('undo').onclick = undo
+$('sample').onclick = () => change(sample)
+$('clear').onclick = () => change(empty)
+$('lang').onclick = () => { lang = lang === 'es' ? 'en' : 'es'; draw() }
+$('copy').onclick = async () => {
+  const text = written().map(x => x[0]).join('\n')
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = t().copied }
+  catch { getSelection().selectAllChildren($('cards')); $('copy').textContent = t().select }
+}
+$('map').onkeydown = e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  const c = get(at), ids = [...$('map').querySelectorAll('[data-id]')].map(r => r.dataset.id), i = ids.indexOf(at)
+  const folder = branches(c).length + shortcuts(c).length > 0
+  const does = {
+    ArrowDown: () => ids[i + 1] && go(ids[i + 1]), ArrowUp: () => i > 0 && go(ids[i - 1]),
+    ArrowRight: () => folder && shut.has(at) ? fold(c, false) : branches(c).length && go(branches(c)[0].id),
+    ArrowLeft: () => folder && !shut.has(at) ? fold(c, true) : c.parent && go(c.parent),
+    Enter: () => { const b = $('row-' + at).getBoundingClientRect(); menu(b.left + 60, b.bottom) },
+    Delete: () => c.type !== 'me' && change(() => remove(c)),
+  }[e.key]
+  if (does) { e.preventDefault(); does() }
+}
+$('menu').onkeydown = e => {
+  const all = [...$('menu').querySelectorAll('button')], i = all.indexOf(document.activeElement)
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); hide() }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus() }
+}
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo() } })
+addEventListener('pointerdown', e => { if (!$('menu').contains(e.target)) hide() })
+addEventListener('resize', hide)
+sample()
+draw()
+}
+</script>
+</body>
+</html>
