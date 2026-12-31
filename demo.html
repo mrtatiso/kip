@@ -118,7 +118,7 @@ const TEXT = {
     circle: 'This is a circle: they depend on each other, so losing one can mean losing both.',
     meNote: 'Everything in the file is yours, so these branches need no link in the cards.',
     kind: {email: 'Email', phone: 'Phone', address: 'Address', document: 'Document', photo: 'Photo', account: 'Account', person: 'Person'},
-    why: {BASE: 'opened with', 'VERIFIED-BY': 'recovers with', 'LOGIN-WITH': 'signs in with'},
+    why: {BASE: 'opened with', 'VERIFIED-BY': 'verified with', 'LOGIN-WITH': 'signs in with'},
   },
   es: {
     title: 'Cómo se conecta un .kip', undo: 'Deshacer', sample: 'Ejemplo', clear: 'Empezar vacío', lang: 'English',
@@ -132,20 +132,24 @@ const TEXT = {
     circle: 'Esto es un círculo: dependen entre sí, y perder uno puede significar perder los dos.',
     meNote: 'Todo lo que hay en el archivo es tuyo, así que estas ramas no necesitan enlace en las tarjetas.',
     kind: {email: 'Correo', phone: 'Teléfono', address: 'Dirección', document: 'Documento', photo: 'Foto', account: 'Cuenta', person: 'Persona'},
-    why: {BASE: 'se abrió con', 'VERIFIED-BY': 'se recupera con', 'LOGIN-WITH': 'entra con'},
+    why: {BASE: 'se abrió con', 'VERIFIED-BY': 'se verifica con', 'LOGIN-WITH': 'entra con'},
   },
 }
+
+// In the cards LOGIN-WITH is a BASE that points to an account (SPEC 4.1). Here it has its own name only to be read better.
+const TAG = {'LOGIN-WITH': 'BASE'}
+const TYPE = {photo: 'other'}
 
 // What a line says, read from the card that is pointed to, and from the card that has the link. [en, es]
 const SAYS = {
   'BASE':        [['opens', 'abre'], ['opened with', 'abierta con']],
-  'VERIFIED-BY': [['recovers', 'recupera'], ['recovers with', 'se recupera con']],
+  'VERIFIED-BY': [['verifies', 'verifica'], ['verified with', 'se verifica con']],
   'HAS':         [['known by', 'lo conoce'], ['knows', 'conoce']],
   'X-KIP-HAS':   [['held by', 'lo tiene'], ['has', 'tiene']],
   'SHARED-WITH': [['also uses', 'también usa'], ['shared with', 'compartida con']],
   'LOGIN-WITH':  [['signs in to', 'da entrada a'], ['signs in with', 'entra con']],
 }
-const ONE = ['BASE', 'LOGIN-WITH']                    // the rest are lists (SPEC 4)
+const ONE = ['BASE', 'LOGIN-WITH']                    // one of each is enough for a demo
 const DATA = ['email', 'phone', 'address', 'document', 'photo']
 
 // What makes sense to add from each thing: [link, who has it, what is made, en, es].
@@ -263,7 +267,7 @@ function around(c) {
   return out
 }
 
-// What would be in trouble without a card (SPEC 4): follows the links and visits each card once
+// What would be in trouble without a card (SPEC 4.2): follows the links and visits each card once
 function dependsOn(card) {
   const found = new Map(), todo = [card]
   let circle = false
@@ -304,9 +308,11 @@ function written() {
     for (const c of list) {
       const lines = [`BEGIN:${kind}`, ...byUid && kind === 'VCARD' ? ['VERSION:3.0'] : [], ...byUid ? [`UID:${c.uid}`] : [], `FN:${esc(nameOf(c))}`,
         ...byUid && kind === 'VCARD' ? [`N:;${esc(nameOf(c))};;;`] : []]
-      if (kind === 'DATUM') lines.push(`TYPE:${c.type}`, ...c.value ? [`VALUE:${esc(c.value)}`] : [])
+      if (kind === 'DATUM') lines.push(`TYPE:${TYPE[c.type] || c.type}`, ...c.value ? [`VALUE:${esc(c.value)}`] : [])
       if (kind === 'VCARD' && c.value) lines.push(`EMAIL:${c.value}`)
-      for (const f in c.links) lines.push(`${f}:${c.links[f].map(id => point(get(id))).join(',')}`)
+      const tags = {}
+      for (const f in c.links) (tags[TAG[f] || f] ||= []).push(...c.links[f].map(id => point(get(id))))
+      for (const f in tags) lines.push(`${f}:${tags[f].join(',')}`)
       out.push(...[...lines, `END:${kind}`].map(x => [x, c.id]), ['', ''])
     }
   }
@@ -339,7 +345,7 @@ function icon(type) {
 function affected() {
   const c = get(at)
   if (mode === 'lose') return new Set(dependsOn(c).found.keys())
-  if (mode === 'leak') return new Set(['HAS', 'X-KIP-HAS'].flatMap(f => linksOf(c, f)).map(get))
+  if (mode === 'leak') return new Set([...['HAS', 'X-KIP-HAS', 'BASE'].flatMap(f => linksOf(c, f)).map(get), ...linksOf(c, 'VERIFIED-BY').map(get).filter(x => ['email', 'phone'].includes(x.type))])
   return new Set()
 }
 

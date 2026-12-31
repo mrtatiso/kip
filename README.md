@@ -16,7 +16,8 @@ BEGIN:ACCOUNT
 FN:Bank
 BASE:Personal
 MFA:app,sms
-ACCESS:KeePass / Personal / My Bank
+VERIFIED-BY:My phone
+ACCESS:KeePass
 END:ACCOUNT
 ```
 

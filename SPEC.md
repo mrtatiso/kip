@@ -15,9 +15,10 @@ KIP is a set of rules to write down your digital life: your emails and other dat
 ## 1. Rules that come before the details
 
 1. **It never holds passwords.** Not even encrypted. It says where you keep them (`ACCESS`).
-2. **It is never kept without encryption.** The open text isn't a `.kip`.
-3. **What a program doesn't understand, it keeps.** Opening and saving never loses somebody else's data.
-4. **Open, it lives in memory.** On the disk there is only the sealed file (section 8).
+2. **It holds only what gives an answer.** A field is here because it helps to say what happens if you lose something, who has your data or where the key is, or because a program has to read it. The rest is a `NOTE`.
+3. **It is never kept without encryption.** The open text isn't a `.kip`.
+4. **What a program doesn't understand, it keeps.** Opening and saving never loses somebody else's data.
+5. **Open, it lives in memory.** On the disk there is only the sealed file (section 8).
 
 ## 2. Sealing it
 
@@ -47,7 +48,7 @@ END:ACCOUNT
 
 - `NAME:value`, or `NAME;PARAM=x:value`. Names don't care about capitals. Lines end in CRLF; a reader MUST accept LF.
 - **Escapes** in a value: `\\` is a backslash, `\n` a new line, `\,` a comma, `\;` a semicolon. A reader MUST also accept `\N` as a new line. In a field that isn't a list, a comma without a backslash is just a comma.
-- **Lists** are separated by commas that aren't escaped. They are `CATEGORIES`, `HAS`, `X-KIP-HAS`, `VERIFIED-BY`, `SHARED-WITH` and `MFA`. Their order means nothing, spaces around each value are ignored, and one value alone is a list of one.
+- **Lists** are separated by commas that aren't escaped. They are `CATEGORIES`, `BASE`, `HAS`, `X-KIP-HAS`, `VERIFIED-BY`, `SHARED-WITH` and `MFA`. Their order means nothing, spaces around each value are ignored, and one value alone is a list of one.
 - **Long lines** SHOULD be folded at 75 characters: CRLF and one space. A reader joins them by taking out the line break and the one space or tab after it.
 - A card begins with `BEGIN:TYPE` and ends with `END:TYPE`. Cards don't go inside others.
 - Lines outside a card mean nothing. They can be titles, and they are lost when the file is sealed.
@@ -98,108 +99,105 @@ So that every program can open the files of the others, and a file made on purpo
 
 ## 4. The cards
 
-Five kinds: one `VAULT`, first, and then any number of the others, in any order.
+Four kinds: one `VAULT`, first, and then any number of the others, in any order.
 
 | Card | What it is |
 |---|---|
 | `VAULT` | the file |
-| `GROUP` | a group. Optional |
-| `DATUM` | something of yours: an email, a phone, a document |
+| `DATUM` | something of yours: an email, a phone, a document, the place where your passwords are |
 | `ACCOUNT` | somewhere you signed up |
 | `VCARD` | a person, you included |
 
 **UID.** Any text that doesn't repeat in the file. SHOULD be 8 random bytes in hexadecimal. It MUST NOT change, because other cards point to it.
 
-**Links.** In a sealed file a link is always a UID, never a name. Each one is written on one side only, and the other side is worked out:
-
-| Field | In | Points to |
-|---|---|---|
-| `ME` | `VAULT` | one `VCARD` |
-| `BASE` | `ACCOUNT` | one `DATUM` |
-| `VERIFIED-BY` | `DATUM`, `ACCOUNT` | `DATUM`, list |
-| `HAS` | `ACCOUNT` | `DATUM`, list |
-| `X-KIP-HAS` | `VCARD` | `DATUM`, list |
-| `SHARED-WITH` | `ACCOUNT` | `VCARD`, list |
-| `LOGIN-WITH` | `ACCOUNT` | another `ACCOUNT` |
-
-**What if I lose it?** With these links a program can say what would be in trouble without a card, and every program MUST get the same answer:
-
-1. A card hangs from another if it points to it in `BASE`, `VERIFIED-BY` or `LOGIN-WITH`.
-2. Take the `DATUM` or `ACCOUNT` that is lost, and every card that hangs from it. Then the ones that hang from those, and so on until there are no more.
-3. The lost one isn't in the answer, even if a circle leads back to it.
-
-If a phone is lost, that is the emails it recovers, the accounts opened with those emails, and the ones that get in through those accounts. The other links don't count: that a bank knows your phone doesn't mean that you need the phone to get in.
-
-In trouble isn't lost: an email may have another way to recover it. A program MUST NOT say that they are lost.
-
-And what is exposed: if a person or a company has a leak, their `X-KIP-HAS` or `HAS` is what could be out. These two say that they have it, as far as you know. They don't say that it leaked, and a program MUST NOT present it as if it did.
-
-**Circles** are allowed: two emails that recover each other are common, and two accounts could get in through each other. A program MUST keep them, and when it follows links it MUST visit each card only once. It SHOULD point them out, because losing one of the two can mean losing both.
-
 **Dates** are `YYYY-MM-DD`, or as much as you know: `2031-05`, `2016`.
 
 A field appears at most once, except inside `VCARD`. An empty field is not written.
 
-### 4.1 VAULT · the file
+### 4.1 The links
+
+In a sealed file a link is always a UID, never a name. Each one is written on one side only, and the other side is worked out.
+
+| Field | The question it answers | In | Points to |
+|---|---|---|---|
+| `BASE` | what does it stand on? | `DATUM`, `ACCOUNT` | `DATUM`, `ACCOUNT`, list |
+| `VERIFIED-BY` | with what do I prove that it is me? | `DATUM`, `ACCOUNT` | `DATUM`, `ACCOUNT`, `VCARD`, list |
+| `ACCESS` | where is the key? | `DATUM`, `ACCOUNT` | one `DATUM` or `ACCOUNT`, or it is text |
+| `HAS` | what else do they know about me? | `ACCOUNT` | `DATUM`, list |
+| `X-KIP-HAS` | what of mine do they have? | `VCARD` | `DATUM`, list |
+| `SHARED-WITH` | who else uses it? | `ACCOUNT` | `VCARD`, list |
+| `ME` | which one is me? | `VAULT` | one `VCARD` |
+
+- **`BASE`** of an account is what it was opened with: an email, a phone, or the account behind a button like "Sign in with Google". Of an email, the account it lives in: the one of its domain, or the one from work. Of a phone number, the account with the phone company. An email and the account that comes with it, like Gmail and Google, SHOULD be one card, the `DATUM`.
+- **`VERIFIED-BY`** is what is asked of you to get in or to recover it: the phone that gets the code, the device with the codes app, a security key, another email, or a person you chose as a recovery contact. `MFA` says how, and this says with what.
+- **`ACCESS`** is a link if its whole value is the UID of a `DATUM` or an `ACCOUNT`. Anything else is text, and is shown as it is (4.7).
+- A link to a UID that isn't there, or to a kind of card that isn't in the table, points to nothing. It is kept, and it isn't an error.
+
+### 4.2 The answers
+
+Nothing here is written in the file. It is worked out from the links, and every program MUST get the same.
+
+**What if I lose it?** It can be asked of a `DATUM`, an `ACCOUNT` or a `VCARD`.
+
+1. A card hangs from another if it points to it in `BASE`, `VERIFIED-BY` or `ACCESS`.
+2. Take every card that hangs from the lost one. Then the ones that hang from those, and so on until there are no more.
+3. A card with `STATUS:closed` isn't taken, and nothing is followed through it. The lost one can be closed: what still points to it is taken.
+4. The lost one isn't in the answer, even if a circle leads back to it.
+5. The answer says why. For each card, it gives the fields that point to the lost one or to another card in the answer.
+
+Why matters: without its `BASE` a card may have nothing under it, without its `ACCESS` you don't have the key, and without something in `VERIFIED-BY` you may not get in today, or may have one way less to recover it.
+
+In trouble isn't lost: there may be another way in. A program MUST NOT say that they are lost. It MUST NOT guess either whether one way is enough without the others, because the file doesn't say it.
+
+**What if somebody takes it?** It is the same answer. Whoever has your phone or your email can try the same way you would.
+
+**What if they have a leak?** What could be out is:
+
+- of a `VCARD`, the `DATUM` cards in its `X-KIP-HAS`
+- of an `ACCOUNT`, the `DATUM` cards in its `HAS` and its `BASE`, and the ones in its `VERIFIED-BY` with `TYPE` `email` or `phone`, together and without repeating. Closed ones too: closing an account doesn't mean that they deleted your data
+
+`HAS` doesn't need to repeat what is already in the other two. This says what they have, as far as you know. It doesn't say that it leaked, and a program MUST NOT present it as if it did.
+
+**What should I look at?** A program SHOULD point out, without calling them errors:
+
+- a circle: two emails that recover each other are common, and losing one can mean losing both
+- a `DATUM` or an `ACCOUNT` that others hang from, with `MFA:none` or without `MFA`, when it is an account or an email
+- one that others hang from and has nothing in `VERIFIED-BY`, when it is an account or an email
+- a card that isn't closed and hangs from one that is
+- an `EXPIRES` that is near or has passed
+
+**Circles** are allowed. A program MUST keep them, and when it follows links it MUST visit each card only once.
+
+### 4.3 VAULT · the file
 
 | Field | |
 |---|---|
 | `VERSION` | `1`. Required |
 | `REV` | when it was saved, ISO 8601 in UTC |
-| `LAST-CHECK` | when it was last reviewed |
+| `LAST-CHECK` | when you last reviewed that it is still true |
 | `ME` | UID of the VCARD that is you |
 
-### 4.2 GROUP · how a group looks
+### 4.4 DATUM and ACCOUNT · what is yours
 
-A group exists as soon as a card names it in `CATEGORIES`. This card is only needed to give it a color or a place, or to keep it while it is empty.
+They share almost everything, because an email is an account too.
 
-| Field | |
-|---|---|
-| `FN` | its name, in any language. Required, and MUST NOT repeat between groups |
-| `COLOR` | `#rrggbb` |
-| `ORDER` | a whole number. The smallest goes first; groups without one go after, by alphabet |
-| `NOTE` | free text |
+| Field | In | |
+|---|---|---|
+| `UID` | both | required |
+| `FN` | both | its name: "Personal", "My phone", "Bank". Required |
+| `TYPE` | `DATUM` | `email` `phone` `address` `document` `device` `other`. Required |
+| `VALUE` | `DATUM` | the address, the number, or only what you want to remember of it |
+| `ISSUER` | `DATUM` | for a document, who gave it to you |
+| `URL` | `ACCOUNT` | its website |
+| `BASE`, `VERIFIED-BY`, `ACCESS` | both | links (4.1) |
+| `HAS`, `SHARED-WITH` | `ACCOUNT` | links (4.1) |
+| `MFA` | both | list of `app` `sms` `email` `key` `passkey`, or `none` alone. Missing = not known |
+| `STATUS` | both | `active`, `dormant` if you don't use it, or `closed` if it doesn't exist anymore. Missing = `active` |
+| `EXPIRES` | both | until when it is valid or paid. `2031-05` is until the last day of May |
+| `CATEGORIES`, `FAVORITE` | both | section 5 |
+| `NOTE` | both | free text: the price, since when, on which device, what is left to do |
 
-It has no UID: cards point to it by name (5.1).
-
-### 4.3 DATUM · something of yours
-
-Emails are here too: they are the data most accounts hang from.
-
-| Field | |
-|---|---|
-| `UID` | required |
-| `FN` | its name: "Personal", "My phone" |
-| `TYPE` | `email` `phone` `address` `document` `photo` `device` `other`. Required |
-| `VALUE` | the address, the number, or only what you want to remember of it |
-| `VERIFIED-BY` | list of UIDs: the data that recover it if you lose access, and only that. An email usually has two, a phone and another email |
-| `ISSUER` | for a document, who gave it to you |
-| `EXPIRES` | for a document, until when it is valid. `2031-05` is until the last day of May |
-| `MFA`, `SINCE`, `ACCESS`, `TODO` | as in ACCOUNT, because an email is an account too |
-| `STATUS` | `active`, or `retired` if you don't use it anymore |
-| `CATEGORIES`, `FAVORITE` | section 5 |
-| `NOTE` | free text |
-
-### 4.4 ACCOUNT · somewhere you signed up
-
-| Field | |
-|---|---|
-| `UID`, `FN` | required |
-| `URL` | its website |
-| `BASE` | UID of the DATUM it was opened with, almost always an email |
-| `HAS` | list of UIDs: which other data of yours it knows |
-| `VERIFIED-BY` | list of UIDs: the data that recover it if you lose access, and only that |
-| `SHARED-WITH` | list of UIDs: the people who use it too |
-| `LOGIN` | how you get in, in your words: "With my fingerprint" |
-| `LOGIN-WITH` | UID of the ACCOUNT that signs you in here, with a button like "Sign in with Google" or the one from work. Only that: a code that arrives when signing in is `MFA`, and a password manager is `ACCESS` |
-| `MFA` | list of `app` `sms` `email` `key` `passkey`, or `none` alone. Missing = not known |
-| `STATUS` | `active` `new` `planned` `dormant` `abandoned` `closed` |
-| `CATEGORIES`, `FAVORITE` | section 5 |
-| `USED-ON` | on which device |
-| `SINCE`, `RENEWS` | dates |
-| `PRICE` | in your words: "$6 a month" |
-| `ACCESS` | where the password is kept (4.7). Never the password |
-| `TODO`, `NOTE` | free text |
+**Values.** So that the same thing is always written the same way, a phone SHOULD have its country, `+52 81 5555 0101`, and an email no spaces. A program MAY suggest it, and MUST NOT change by itself what is already written.
 
 ### 4.5 VCARD · a person
 
@@ -219,57 +217,44 @@ X-SOCIALPROFILE;TYPE=instagram:https://instagram.com/ana
 IMPP;TYPE=HOME:xmpp:ana@example.com
 ```
 
-They MUST NOT be `ACCOUNT` cards, which are only for yours: they would mix with them when counting, filtering or looking for the ones without `MFA`. An account you share is yours too, and has `SHARED-WITH`.
+They MUST NOT be `ACCOUNT` cards, which are only for yours: they would mix with them when counting, or looking for the ones without `MFA`. An account you share is yours too, and has `SHARED-WITH`.
 
 What you gave to somebody, like photos or a copy of a document, is a `DATUM` of yours in their `X-KIP-HAS`. How you know them, or whether you are sure that an account is theirs, goes in `NOTE`.
 
 ### 4.6 What must never be inside
 
-`PASSWORD`, `PASS`, `PIN`, `OTP`, `TOTP`, `SECRET`, `CVV`, and the same with `X-` in front. A program MUST NOT write them, and when it reads them it MUST drop them and say so.
+`PASSWORD`, `PASS`, `PIN`, `OTP`, `TOTP`, `SECRET`, `CVV`, and the same with `X-` in front. A program MUST NOT write them, and when it reads them it MUST drop them and say so. This is the one exception to keeping what it doesn't know (section 7).
+
+The same goes for what a person writes in `NOTE` or `ACCESS`: it is no place for a password. A program can't recognize one for sure, so it doesn't drop anything there.
 
 ### 4.7 Next to a password manager
 
 A `.kip` is the map and a password manager, like a KeePass `.kdbx`, has the keys. The `.kip` says that an account exists and what it hangs from. Passwords, one-time codes, passkeys, private keys and recovery codes stay in the other.
 
-- `ACCESS` is free text, for a person to read. To say exactly where, SHOULD be written from the outside in: `ACCESS:KeePass / Personal / My Bank`. No manager is required, and a program MUST NOT need one to open the file.
+- The manager SHOULD have its own card: a `DATUM` with `TYPE:other` if it is a file, like KeePass, or an `ACCOUNT` if it is a service. With `ACCESS` pointing to it, losing it shows everything whose key is inside.
+- As text, `ACCESS` is for a person to read: `ACCESS:On paper, in the drawer`. A program MUST NOT say that the link is broken: it can't tell. No manager is required, and a program MUST NOT need one to open the file.
 - A program MUST NOT keep both files in step on its own. If the two say different things, the person decides.
 - The words of the `.kip` and the password of the manager SHOULD NOT be kept only inside each other: losing one would lose both. A copy of the words on paper is a way out.
 
-## 5. Groups, favorites and filters
+## 5. Groups and favorites
 
 ### 5.1 Groups
 
 `CATEGORIES` is a list of names, on any `DATUM`, `ACCOUNT` or `VCARD`. The same group can hold people, accounts and emails, and a card can be in several.
 
-- Two names are the same group if they are equal without counting capitals and the spaces around them. It is shown as its `GROUP` card writes it or, without one, as it is found first.
-- To rename a group, a program MUST change the name in its `GROUP` card and in every card that has it.
-- Deleting a group takes out its `GROUP` card and its name from the other cards. It MUST NOT delete those cards.
+- A group exists while a card names it. It has no card of its own: its color or its place on the screen belong to each program.
+- Two names are the same group if they are equal without counting capitals and the spaces around them. It is shown as it is found first.
+- To rename or delete a group, a program MUST do it in every card that has it. Deleting it MUST NOT delete those cards.
 
 ### 5.2 Favorites
 
 `FAVORITE:1` marks a favorite, and `X-KIP-FAVORITE:1` does in a `VCARD`. Without the field, or with any other value, it isn't one. It is a mark and not a group so that it doesn't depend on a language: `Favorites` and `Favoritos` MUST NOT be written in `CATEGORIES` inside a `.kip`.
 
-### 5.3 Filters
-
-The file keeps the data that filters need, not the filter that was chosen. A program that filters SHOULD offer these, and let them be combined:
-
-| Filter | What it shows |
-|---|---|
-| All | every `DATUM`, `ACCOUNT` and `VCARD` |
-| Kind | one kind of card, or one `TYPE` of `DATUM` |
-| Favorites | the ones marked in 5.2 |
-| A group | every card with that name in `CATEGORIES`, at any place in the list |
-| Search | the ones with that text in their name, value, email, phone, company, social networks or note, without counting capitals or accents |
-
-- The groups to choose from are the ones in `GROUP` cards and the ones in `CATEGORIES`, together. That is how an empty group is still there.
-- "All" and "Favorites" are names on the screen, in any language. They aren't groups and aren't written in the file.
-- The card `ME` points to SHOULD be shown apart from the other people.
-
-### 5.4 From and to a .vcf
+### 5.3 From and to a .vcf
 
 **Coming in:**
 
-- A vCard 2.1, or one with `QUOTED-PRINTABLE`, MUST be converted to 3.0 first.
+- A vCard 2.1, or one with `QUOTED-PRINTABLE`, MUST be converted to 3.0 first. In a `QUOTED-PRINTABLE` value, a line that ends in `=` goes on in the next one: only the `=` and the line break are taken out, not the space that may come after, and that is done before joining folded lines (section 3).
 - A category that is `Favorites` or `Favoritos`, in any capitals, MUST become `X-KIP-FAVORITE:1` and leave `CATEGORIES`. A program MAY recognize the word in more languages.
 - All the other categories are groups and stay as they are, in the language they are in.
 - A card without a UID, or with one that is already in the file, gets a new one.
@@ -278,7 +263,6 @@ The file keeps the data that filters need, not the filter that was chosen. A pro
 
 - A favorite gets the category `Favorites`, always in English.
 - Every `X-KIP-` field MUST be taken out: they say which of your data that person has.
-- A `.vcf` can't hold an empty group, a color or an order. The program SHOULD say so if there are any.
 - The card `ME` points to SHOULD only go if it is asked for.
 
 ## 6. Writing it by hand
@@ -291,12 +275,6 @@ BEGIN:VAULT
 VERSION:1
 ME:Luz
 END:VAULT
-
-== GROUPS ==
-BEGIN:GROUP
-FN:Work
-COLOR:#3366ff
-END:GROUP
 
 == MY DATA ==
 BEGIN:DATUM
@@ -328,15 +306,22 @@ EXPIRES:2031-05
 NOTE:In the drawer
 END:DATUM
 
+BEGIN:DATUM
+FN:KeePass
+TYPE:other
+NOTE:A copy on the USB drive
+END:DATUM
+
 == MY ACCOUNTS ==
 BEGIN:ACCOUNT
 FN:Bank
 BASE:Personal
-HAS:My phone,Passport
+HAS:Passport
 MFA:app,sms
+VERIFIED-BY:My phone
 SHARED-WITH:Ana
 CATEGORIES:Money,Work
-ACCESS:In my password manager
+ACCESS:KeePass
 END:ACCOUNT
 
 == PEOPLE ==
@@ -353,15 +338,15 @@ X-KIP-HAS:My phone
 END:VCARD
 ```
 
-**What the program fills in.** A `VAULT` if there is none, the UIDs, and in a `VCARD` also `VERSION:3.0` and `N`. The `N` is the whole `FN` in the place of the first name, `N:;Ana López;;;`, because a program can't know which part is the surname. The rules of 5.4 for a `.vcf` coming in apply too, because contacts can be pasted here.
+**What the program fills in.** A `VAULT` if there is none, the UIDs, and in a `VCARD` also `VERSION:3.0` and `N`. The `N` is the whole `FN` in the place of the first name, `N:;Ana López;;;`, because a program can't know which part is the surname. The rules of 5.3 for a `.vcf` coming in apply too, because contacts can be pasted here.
 
-**Links by name.** Every link in section 4 can be written with a name. For each one, the program looks among the cards that field can point to:
+**Links by name.** Every link in section 4 can be written with a name. For each one, the program looks among the cards that field can point to (4.1), without counting the card that has the link:
 
 1. A card with that UID. If there is one, that is it.
 2. If not, the cards with that `FN` or that `VALUE`, without counting capitals.
    - **One:** its UID is written in place of the name.
    - **Several:** the program MUST stop, say which ones, and seal nothing. It never guesses.
-   - **None:** the program MUST say so. The link stays as it was written, and points to nothing.
+   - **None:** the program MUST say so. The link stays as it was written, and points to nothing. In `ACCESS` it is just text, and there is nothing to say.
 
 **Care with the lines.**
 
@@ -373,17 +358,17 @@ END:VCARD
 
 - What the format defines is in English: the names of cards and fields, and the values from a list. What a person writes, like the name of a group, can be in any language.
 - A program's own fields are named `X-<PROGRAM>-<FIELD>`: `X-BLOBIE-COLOR`.
-- A program MUST keep the fields and the cards it doesn't know, in the order they had.
+- A program MUST keep the fields and the cards it doesn't know, in the order they had. The only ones it drops are in 4.6.
 - A line it didn't change MUST come out exactly as it came in: capitals, parameters, prefix and escapes. Only where it is folded may change. `VERSION` and `REV` in `VAULT` are the exception.
 - Changing a value MUST NOT change the parameters or the prefix of its line, nor any other line.
 - A value outside the lists in section 4 isn't an error for a reader: it shows what it can and keeps the original.
-- A UID that points to nothing is ignored, not an error.
 - Damage inside is said, never repaired by guessing:
   - Two cards with the same UID: both are kept, and a link to that UID points to nothing until the person fixes it.
   - A field twice where it can only be once: the first one counts and both are kept.
+  - A sealed text that doesn't begin with a `VAULT`, or that has two: the program MUST say so and MUST NOT save over the file.
   - A card without its `END`, or that begins inside another: the program MUST say so and MUST NOT save over the file.
 - What a program can't show, it still keeps: a group, a field or a link it has no screen for.
-- New fields and new kinds of card don't change the version. Changing how something that exists is read does, and it is `VERSION:2` in `VAULT`. A program MUST refuse a version it doesn't know.
+- New fields and new kinds of card don't change the version. Changing how something that exists is read does, and it is `VERSION:2` in `VAULT`. A program MUST refuse a version it doesn't know, and a `VAULT` without `VERSION`.
 
 ## 8. While it is open
 
@@ -410,13 +395,15 @@ Another program should be able to prove that it follows this without asking anyb
 | In `cases.json` | What it says |
 |---|---|
 | `file`, `what` | the file, and what it checks |
-| `depend` | for a UID, the UIDs that would be in trouble without it (section 4), in any order |
+| `depend` | for a UID, the UIDs that would be in trouble without it and the fields that say why (4.2), in any order |
+| `exposed` | for a UID, the UIDs that could be out if it had a leak (4.2), in any order |
 | `lists`, `values` | for a UID, what its fields say, already without folds or escapes. By hand and in a `.vcf`, for a name instead of a UID |
-| `groups` | the groups there are, with the empty ones |
+| `groups` | the groups there are, in any order |
+| `change` | change the first `field` of the card `uid` to `value`, or take it out if it is `null`, and save: the cards MUST be the ones in the file `after`. `REV` and where the lines are folded don't count |
 | `dropped` | how many fields are taken out, because they are never kept (4.6) |
 | `damaged` | the program says so, and MUST NOT save over the file |
-| `refused` | the program doesn't accept it. `unknown-version`: a `VERSION` it doesn't know (7). `ambiguous-name`: a link by name that could be several cards (6). They are names for these tests; what a program tells the person is in its own words |
-| `links` | by hand, for a name, the names that its fields end up pointing to |
+| `refused` | the program doesn't accept it. `unknown-version`: a `VERSION` it doesn't know, or none (7). `ambiguous-name`: a link by name that could be several cards (6). They are names for these tests; what a program tells the person is in its own words |
+| `links` | for a UID, the UIDs that its fields point to. By hand, names instead of UIDs |
 | `favorite`, `categories` | what a contact of a `.vcf` has after coming in |
 
 Except in the ones with `dropped`, `damaged` or `refused`, in the ones by hand and in the `.vcf`, every line comes out as it came in.
@@ -426,8 +413,12 @@ The limits in 3.2 have no file, because it would be too big. A program SHOULD ma
 ## 10. Left for later
 
 - `INCIDENT`, a card for a leak or a theft: when it was, who had it, which data, and whether it is confirmed or suspected. As a new kind of card it can come in without changing the version.
-- How serious it would be to lose an account. For now, how many others hang from it already says a lot.
 - `UPDATED` on each card, to join two copies of a file that changed separately.
 - How people relate to each other. The vCards of iPhone already bring `X-ABRELATEDNAMES`, and it is kept.
-- `OFFICIAL`, which emails are the main ones, and `HOST`, the first of them.
+- When one way in is enough and when all are needed: a password and a code, or a code or a key. For now the answer says why, and the person decides.
+- What happens if you are the one missing: who should open the file, and with what. The words on paper with somebody you trust are enough for now, and no field can do it for you.
 - Proving to others that you are who the file says. It organizes your identity, it doesn't certify it: that would need signatures.
+
+## Appendix. What to show
+
+This isn't part of the format, only a suggestion for programs with a screen: let people filter by kind of card, by `TYPE`, by group and by favorites, combine them, and search in names, values, emails, phones, companies, social networks and notes without counting capitals or accents. The card `ME` points to is better shown apart from the other people. None of these choices are written in the file.
