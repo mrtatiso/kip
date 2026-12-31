@@ -261,8 +261,9 @@ A `.kip` is the map and a password manager, like a KeePass `.kdbx`, has the keys
 
 **Going out:**
 
-- A favorite gets the category `Favorites`, always in English.
-- Every `X-KIP-` field MUST be taken out: they say which of your data that person has.
+- A favorite gets the category `Favorites`, always in English, in the `CATEGORIES` it has or in a new one.
+- Every `X-KIP-` field MUST be taken out: they say which of your data that person has. The other lines go as they are.
+- `NOTE` goes too, because it is part of a vCard. If there are any, the program SHOULD say so before, and offer to leave them out: what you wrote about somebody may not be for others.
 - The card `ME` points to SHOULD only go if it is asked for.
 
 ## 6. Writing it by hand
@@ -404,9 +405,12 @@ Another program should be able to prove that it follows this without asking anyb
 | `damaged` | the program says so, and MUST NOT save over the file |
 | `refused` | the program doesn't accept it. `unknown-version`: a `VERSION` it doesn't know, or none (7). `ambiguous-name`: a link by name that could be several cards (6). They are names for these tests; what a program tells the person is in its own words |
 | `links` | for a UID, the UIDs that its fields point to. By hand, names instead of UIDs |
+| `export` | the people in it as a `.vcf`, without the one `ME` points to and with their notes: the cards MUST be the ones in this file. The order inside `CATEGORIES`, and where that line is, don't count |
+| `unresolved` | by hand, the links that the program says it didn't find: the name of the card, the field and what was written |
+| `stray` | by hand, the lines inside a card that aren't a field, and the program says so |
 | `favorite`, `categories` | what a contact of a `.vcf` has after coming in |
 
-Except in the ones with `dropped`, `damaged` or `refused`, in the ones by hand and in the `.vcf`, every line comes out as it came in.
+Except in the ones with `dropped`, `damaged` or `refused`, in what `change` and `export` say, in the ones by hand and in the `.vcf`, every line comes out as it came in.
 
 The limits in 3.2 have no file, because it would be too big. A program SHOULD make its own to test them.
 

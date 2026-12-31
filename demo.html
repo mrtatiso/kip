@@ -117,8 +117,8 @@ const TEXT = {
     out: (n, k) => k ? `If ${n} had a leak, this could be out. The map only says that they have it, not that it leaked:` : `As far as this map knows, ${n} has none of your data.`,
     circle: 'This is a circle: they depend on each other, so losing one can mean losing both.',
     meNote: 'Everything in the file is yours, so these branches need no link in the cards.',
-    kind: {email: 'Email', phone: 'Phone', address: 'Address', document: 'Document', photo: 'Photo', account: 'Account', person: 'Person'},
-    why: {BASE: 'opened with', 'VERIFIED-BY': 'verified with', 'LOGIN-WITH': 'signs in with'},
+    kind: {email: 'Email', phone: 'Phone', address: 'Address', document: 'Document', photo: 'Photo', keys: 'Keys', account: 'Account', person: 'Person'},
+    why: {BASE: 'opened with', 'VERIFIED-BY': 'verified with', 'LOGIN-WITH': 'signs in with', 'STANDS-ON': 'depends on', ACCESS: 'its key is in'},
   },
   es: {
     title: 'Cómo se conecta un .kip', undo: 'Deshacer', sample: 'Ejemplo', clear: 'Empezar vacío', lang: 'English',
@@ -131,14 +131,15 @@ const TEXT = {
     out: (n, k) => k ? `Si ${n} tuviera una filtración, esto podría salir. El mapa solo dice que lo tiene, no que se filtró:` : `Hasta donde sabe este mapa, ${n} no tiene datos tuyos.`,
     circle: 'Esto es un círculo: dependen entre sí, y perder uno puede significar perder los dos.',
     meNote: 'Todo lo que hay en el archivo es tuyo, así que estas ramas no necesitan enlace en las tarjetas.',
-    kind: {email: 'Correo', phone: 'Teléfono', address: 'Dirección', document: 'Documento', photo: 'Foto', account: 'Cuenta', person: 'Persona'},
-    why: {BASE: 'se abrió con', 'VERIFIED-BY': 'se verifica con', 'LOGIN-WITH': 'entra con'},
+    kind: {email: 'Correo', phone: 'Teléfono', address: 'Dirección', document: 'Documento', photo: 'Foto', keys: 'Llaves', account: 'Cuenta', person: 'Persona'},
+    why: {BASE: 'se abrió con', 'VERIFIED-BY': 'se verifica con', 'LOGIN-WITH': 'entra con', 'STANDS-ON': 'depende de', ACCESS: 'su llave está en'},
   },
 }
 
-// In the cards LOGIN-WITH is a BASE that points to an account (SPEC 4.1). Here it has its own name only to be read better.
-const TAG = {'LOGIN-WITH': 'BASE'}
-const TYPE = {photo: 'other'}
+// In the cards LOGIN-WITH and STANDS-ON are a BASE that points to an account (SPEC 4.1). Here they have their own names only to be read better.
+const TAG = {'LOGIN-WITH': 'BASE', 'STANDS-ON': 'BASE'}
+const TYPE = {photo: 'other', keys: 'other'}
+const HANGS = ['BASE', 'LOGIN-WITH', 'STANDS-ON', 'VERIFIED-BY', 'ACCESS']
 
 // What a line says, read from the card that is pointed to, and from the card that has the link. [en, es]
 const SAYS = {
@@ -147,10 +148,12 @@ const SAYS = {
   'HAS':         [['known by', 'lo conoce'], ['knows', 'conoce']],
   'X-KIP-HAS':   [['held by', 'lo tiene'], ['has', 'tiene']],
   'SHARED-WITH': [['also uses', 'también usa'], ['shared with', 'compartida con']],
+  'STANDS-ON':   [['holds up', 'sostiene'], ['depends on', 'depende de']],
+  'ACCESS':      [['has the key of', 'tiene la llave de'], ['its key is in', 'su llave está en']],
   'LOGIN-WITH':  [['signs in to', 'da entrada a'], ['signs in with', 'entra con']],
 }
-const ONE = ['BASE', 'LOGIN-WITH']                    // one of each is enough for a demo
-const DATA = ['email', 'phone', 'address', 'document', 'photo']
+const ONE = ['BASE', 'LOGIN-WITH', 'STANDS-ON', 'ACCESS']                    // one of each is enough for a demo
+const DATA = ['email', 'phone', 'address', 'document', 'photo', 'keys']
 
 // What makes sense to add from each thing: [link, who has it, what is made, en, es].
 // "new" = the link is written in the new card; "this" = in the one you are looking at.
@@ -159,17 +162,24 @@ const FROM_DATUM = [['HAS', 'new', 'account', 'An account that knows it', 'Una c
 const FROM = {
   me: [['', '', 'email', 'An email', 'Un correo'], ['', '', 'phone', 'A phone', 'Un teléfono'], ['', '', 'document', 'A document', 'Un documento'],
        ['', '', 'address', 'An address', 'Una dirección'], ['', '', 'photo', 'A photo', 'Una foto'],
+       ['', '', 'keys', 'A place for passwords', 'Un lugar para las contraseñas'],
        ['', '', 'account', 'An account', 'Una cuenta'], ['', '', 'person', 'A person', 'Una persona']],
   email: [['BASE', 'new', 'account', 'An account opened with it', 'Una cuenta abierta con él'],
           ['VERIFIED-BY', 'new', 'account', 'An account it recovers', 'Una cuenta que recupera'],
           ['VERIFIED-BY', 'this', 'phone', 'The phone that recovers it', 'El teléfono que lo recupera'],
           ['VERIFIED-BY', 'this', 'email', 'Another email that recovers it', 'Otro correo que lo recupera'],
           ['VERIFIED-BY', 'new', 'email', 'Another email it recovers', 'Otro correo que recupera'],
+          ['VERIFIED-BY', 'this', 'person', 'A person who helps to recover it', 'Una persona que ayuda a recuperarlo'],
+          ['STANDS-ON', 'this', 'account', 'The account of its domain', 'La cuenta de su dominio'],
+          ['ACCESS', 'this', 'keys', 'Where its password is', 'Dónde está su contraseña'],
           ...FROM_DATUM],
+  keys: [['ACCESS', 'new', 'account', 'An account whose password is there', 'Una cuenta cuya contraseña está ahí'],
+         ['ACCESS', 'new', 'email', 'An email whose password is there', 'Un correo cuya contraseña está ahí']],
   phone: [['X-KIP-HAS', 'new', 'person', 'A contact who has this number', 'Un contacto que tiene este número'],
           ['VERIFIED-BY', 'new', 'email', 'An email it recovers', 'Un correo que recupera'],
           ['BASE', 'new', 'account', 'An account opened with this number', 'Una cuenta abierta con este número'],
           ['VERIFIED-BY', 'new', 'account', 'An account it recovers', 'Una cuenta que recupera'],
+          ['STANDS-ON', 'this', 'account', 'The phone company', 'La compañía telefónica'],
           ['HAS', 'new', 'account', 'An account that knows it', 'Una cuenta que lo conoce']],
   document: FROM_DATUM,
   address: FROM_DATUM,
@@ -179,6 +189,8 @@ const FROM = {
             ['BASE', 'this', 'email', 'The email it was opened with', 'El correo con el que se abrió'],
             ['VERIFIED-BY', 'this', 'email', 'An email that recovers it', 'Un correo que la recupera'],
             ['VERIFIED-BY', 'this', 'phone', 'A phone that recovers it', 'Un teléfono que la recupera'],
+            ['VERIFIED-BY', 'this', 'person', 'A person who helps to recover it', 'Una persona que ayuda a recuperarla'],
+            ['ACCESS', 'this', 'keys', 'Where its password is', 'Dónde está su contraseña'],
             ['HAS', 'this', 'phone', 'A phone it knows', 'Un teléfono que conoce'],
             ['HAS', 'this', 'document', 'A document it knows', 'Un documento que conoce'],
             ['HAS', 'this', 'address', 'An address it knows', 'Una dirección que conoce'],
@@ -188,6 +200,7 @@ const FROM = {
            ['X-KIP-HAS', 'this', 'address', 'An address of yours they know', 'Una dirección tuya que conoce'],
            ['X-KIP-HAS', 'this', 'photo', 'A photo you gave them', 'Una foto que le diste'],
            ['X-KIP-HAS', 'this', 'document', 'A document you gave them', 'Un documento que le diste'],
+           ['VERIFIED-BY', 'new', 'email', 'An email they help you recover', 'Un correo que te ayuda a recuperar'],
            ['SHARED-WITH', 'new', 'account', 'An account you share', 'Una cuenta que comparten']],
 }
 
@@ -198,6 +211,7 @@ const MADE = {
   address: [['Home', 'Casa', '12 Example Street'], ['Office', 'Oficina', '40 Sample Avenue'], ['Parents’ house', 'Casa de mis papás', '7 Invented Road']],
   document: [['Passport', 'Pasaporte'], ['Driving license', 'Licencia de conducir'], ['Birth certificate', 'Acta de nacimiento'], ['Rental contract', 'Contrato de renta'], ['Diploma', 'Título']],
   photo: [['Beach photo', 'Foto de la playa'], ['Birthday photo', 'Foto del cumpleaños'], ['ID photo', 'Foto de credencial'], ['Family photo', 'Foto familiar']],
+  keys: [['Password manager', 'Gestor de contraseñas'], ['Paper notebook', 'Libreta de papel']],
   person: [['Ana', 'Ana'], ['Leo', 'Leo'], ['Marta', 'Marta'], ['Hugo', 'Hugo'], ['Sara', 'Sara'], ['Iker', 'Iker'], ['Nora', 'Nora']],
   account: [['Bank', 'Banco'], ['Social network', 'Red social'], ['Online store', 'Tienda en línea'], ['Airline', 'Aerolínea'], ['Forum', 'Foro'], ['Health clinic', 'Clínica']],
 }
@@ -206,6 +220,8 @@ const ACCOUNTS = {                                    // accounts that fit the w
   'SHARED-WITH': [['Movies', 'Películas'], ['Family calendar', 'Calendario familiar'], ['Shared albums', 'Álbumes compartidos']],
   phone: [['Messages', 'Mensajes'], ['Taxi', 'Taxi'], ['Food delivery', 'Comida a domicilio'], ['Parking', 'Estacionamiento']],
   document: [['Insurance', 'Seguro'], ['Airline', 'Aerolínea'], ['Bank', 'Banco'], ['Tax office', 'Impuestos']],
+  'STANDS-ON this phone': [['Phone company', 'Compañía telefónica']],
+  'STANDS-ON this email': [['Domain', 'Dominio']],
   'LOGIN-WITH this': [['Mail provider', 'Proveedor de correo'], ['Company login', 'Acceso de la empresa']],
 }
 
@@ -243,7 +259,7 @@ function link(holder, field, target) {
 }
 
 function branch(from, [field, who, type]) {
-  const c = make(type, from.id, field === 'LOGIN-WITH' && who === 'this' ? 'LOGIN-WITH this' : ACCOUNTS[field] ? field : from.type)
+  const c = make(type, from.id, ACCOUNTS[`${field} ${who} ${from.type}`] ? `${field} ${who} ${from.type}` : field === 'LOGIN-WITH' && who === 'this' ? 'LOGIN-WITH this' : ACCOUNTS[field] ? field : from.type)
   if (field) who === 'new' ? link(c, field, from) : link(from, field, c)
   return c
 }
@@ -267,16 +283,16 @@ function around(c) {
   return out
 }
 
-// What would be in trouble without a card (SPEC 4.2): follows the links and visits each card once
+// What would be in trouble without a card, and every reason why (SPEC 4.2): follows the links and visits each card once
 function dependsOn(card) {
   const found = new Map(), todo = [card]
   let circle = false
   while (todo.length) {
     const x = todo.shift()
-    for (const c of cards) for (const f of ['BASE', 'VERIFIED-BY', 'LOGIN-WITH']) {
+    for (const c of cards) for (const f of HANGS) {
       if (!linksOf(c, f).includes(x.id)) continue
       if (c === card) circle = true
-      else if (!found.has(c)) { found.set(c, [f, x]); todo.push(c) }
+      else { if (!found.has(c)) { found.set(c, []); todo.push(c) } found.get(c).push([f, x]) }
     }
   }
   return {found, circle}
@@ -332,6 +348,7 @@ const ICON = {                                        // 14 × 14, only lines
   document: 'M3 1.500h5l3 3v8H3zM8 1.500v3h3',
   photo: 'M1.500 2.500h11v9h-11zM1.500 9.500l3-3 3 3 2-2 3 2.500M9 5h.2',
   account: 'M1.500 2.500h11v9h-11zM1.500 5h11',
+  keys: 'M5 9.500a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600zM7.800 6.700h5v2.300M10.500 6.700v1.800',
 }
 ICON.person = ICON.me
 const shut = new Set()                                // the folders that are closed
@@ -403,7 +420,7 @@ const adds = c => FROM[c.type].filter(b => open(c, b)).map(b => [b, L([b[3], b[4
 const turn = m => { mode = mode === m ? '' : m; if (mode) affected().forEach(c => reveal(c.id)); draw() }
 function acts(c) {
   const out = []
-  if (['email', 'phone', 'account'].includes(c.type)) out.push(['lose', t().lose, () => turn('lose')])
+  if (['email', 'phone', 'keys', 'account', 'person'].includes(c.type)) out.push(['lose', t().lose, () => turn('lose')])
   if (['account', 'person'].includes(c.type)) out.push(['leak', t().leak, () => turn('leak')])
   if (c.type !== 'me') out.push(['del', t().del, () => change(() => remove(c))])
   return out
@@ -430,7 +447,7 @@ function drawSide() {
   const list = rows => el('ul', {}, ...rows.map(([text, x]) => el('li', {}, el('button', {onclick: () => go(x.id)}, el('b', {textContent: called(x)}), ' ', el('span', {textContent: text})))))
   const {found, circle} = dependsOn(c)
   if (mode === 'lose') {
-    s.append(el('p', {className: 'note', textContent: t().lost(called(c), found.size)}), list([...found].map(([x, [f, y]]) => [`${t().why[f]} ${called(y)}`, x])))
+    s.append(el('p', {className: 'note', textContent: t().lost(called(c), found.size)}), list([...found].map(([x, why]) => [why.map(([f, y]) => `${t().why[f]} ${called(y)}`).join(', '), x])))
     if (circle) s.append(el('p', {textContent: t().circle}))
     return
   }
@@ -505,7 +522,10 @@ function sample() {
   const email = add(phone, 'VERIFIED-BY', 'new', 'email')
   const bank = add(email, 'BASE', 'new', 'account')
   add(bank, 'HAS', 'this', 'document')
-  link(bank, 'HAS', phone)
+  link(bank, 'VERIFIED-BY', phone)
+  const keys = add(bank, 'ACCESS', 'this', 'keys')
+  link(email, 'ACCESS', keys)
+  add(phone, 'STANDS-ON', 'this', 'account')
   const social = add(email, 'BASE', 'new', 'account')
   add(social, 'LOGIN-WITH', 'new', 'account')
   add(social, 'LOGIN-WITH', 'new', 'account')
