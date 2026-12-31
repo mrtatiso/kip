@@ -353,7 +353,7 @@ X-KIP-HAS:My phone
 END:VCARD
 ```
 
-**What the program fills in.** A `VAULT` if there is none, the UIDs, and in a `VCARD` also `VERSION:3.0` and `N`, made from `FN`. The rules of 5.4 for a `.vcf` coming in apply too, because contacts can be pasted here.
+**What the program fills in.** A `VAULT` if there is none, the UIDs, and in a `VCARD` also `VERSION:3.0` and `N`. The `N` is the whole `FN` in the place of the first name, `N:;Ana López;;;`, because a program can't know which part is the surname. The rules of 5.4 for a `.vcf` coming in apply too, because contacts can be pasted here.
 
 **Links by name.** Every link in section 4 can be written with a name. For each one, the program looks among the cards that field can point to:
 
@@ -389,6 +389,7 @@ END:VCARD
 
 - A program MUST keep the open text, the words and the key in memory only. It MUST NOT write them to the disk: not in a temporary file, a draft, a log or the storage of the browser.
 - The one exception is a copy without encryption that the person asks for, like a `.vcf`. The program MUST say that it isn't encrypted.
+- What leaves the program is out of its hands: the clipboard, a screenshot, or a card opened in another editor, with its history and its automatic copies. A program SHOULD say so when it copies or exports, and SHOULD offer to copy one field instead of everything. It SHOULD clear what it copied after a while, when the system lets it.
 - Saving seals first and writes after. The file SHOULD be replaced whole or not at all, and not if somebody else changed it meanwhile.
 - Closing with changes that aren't saved SHOULD ask first.
 - After sealing a text written by hand, the program SHOULD say that the original is still there. It MAY delete it if the person asks, and only after checking that the sealed file opens.
@@ -410,11 +411,11 @@ Another program should be able to prove that it follows this without asking anyb
 |---|---|
 | `file`, `what` | the file, and what it checks |
 | `depend` | for a UID, the UIDs that would be in trouble without it (section 4), in any order |
-| `lists`, `values` | for a UID, what its fields say |
+| `lists`, `values` | for a UID, what its fields say, already without folds or escapes. By hand and in a `.vcf`, for a name instead of a UID |
 | `groups` | the groups there are, with the empty ones |
 | `dropped` | how many fields are taken out, because they are never kept (4.6) |
 | `damaged` | the program says so, and MUST NOT save over the file |
-| `refused` | the program doesn't accept it, and says why |
+| `refused` | the program doesn't accept it. `unknown-version`: a `VERSION` it doesn't know (7). `ambiguous-name`: a link by name that could be several cards (6). They are names for these tests; what a program tells the person is in its own words |
 | `links` | by hand, for a name, the names that its fields end up pointing to |
 | `favorite`, `categories` | what a contact of a `.vcf` has after coming in |
 

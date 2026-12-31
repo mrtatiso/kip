@@ -63,7 +63,7 @@ li b{font-weight:400}li span{color:var(--soft)}
 #text{grid-area:text;display:flex;flex-direction:column;border-inline-start:1px solid var(--rule)}
 #text>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:5px 8px 5px 12px;border-bottom:1px solid var(--rule)}
 #text p{margin:0;font-size:12px;color:var(--soft);grid-area:2/1/auto/-1}
-#copy{grid-area:1/2}
+#text>div>span{grid-area:1/2}
 pre{margin:0;padding:6px 12px 16px;overflow:auto;flex:1;font:12px/1.5 ui-monospace,Consolas,Menlo,monospace}
 pre div{white-space:pre;min-height:1.5em;padding:0 12px;margin:0 -12px;width:max-content;min-width:calc(100% + 24px)}
 pre .on{background:var(--over)}
@@ -92,7 +92,7 @@ footer{grid-area:foot;padding:2px 12px;background:var(--bar);border-top:1px soli
 <p id="warn"></p>
 <main id="map" role="tree" tabindex="0"></main>
 <section id="side" aria-live="polite"></section>
-<section id="text"><div><h2 id="cardsTitle"></h2><p id="cardsNote"></p><button id="copy"></button></div><pre id="cards" tabindex="0"></pre></section>
+<section id="text"><div><h2 id="cardsTitle"></h2><span><button id="form"></button><button id="copy"></button></span><p id="cardsNote"></p></div><pre id="cards" tabindex="0"></pre></section>
 <footer id="count"></footer>
 <div id="menu" role="menu" hidden></div>
 <noscript>This demo needs JavaScript. It runs only in this page.</noscript>
@@ -109,7 +109,7 @@ const TEXT = {
   en: {
     title: 'How a .kip connects', undo: 'Undo', sample: 'Example', clear: 'Start empty', lang: 'Español',
     warn: '<b>Everything here is invented.</b> A real map like this is sensitive. This demo doesn’t encrypt or save: for real data, use a program and an encryption you trust.',
-    cards: 'Cards', cardsNote: 'Open text, links by name. It isn’t a .kip until a program seals it.', copy: 'Copy', copied: 'Copied', select: 'Selected, now copy it',
+    cards: 'Cards', cardsNote: 'Written by hand, with links by name. It isn’t a .kip until a program seals it.', uids: 'Show UIDs', names: 'Show names', cardsUids: 'As they are before sealing: each link is a UID. Still open text, not a .kip.', copy: 'Copy', copied: 'Copied', select: 'Selected, now copy it',
     you: 'You', add: n => `Add from ${n}`, or: 'existing', orLong: 'Connect one you already have', alias: 'A link to something in another branch',
     cols: ['Name', 'Relation', 'Type', 'Value'], count: (n, k) => `${n} items, ${k} links`, links: 'Connected to', none: 'Nothing yet. Add a branch.',
     lose: 'What if I lose it?', leak: 'What if they have a leak?', back: 'Back', del: 'Delete',
@@ -123,7 +123,7 @@ const TEXT = {
   es: {
     title: 'Cómo se conecta un .kip', undo: 'Deshacer', sample: 'Ejemplo', clear: 'Empezar vacío', lang: 'English',
     warn: '<b>Aquí todo es inventado.</b> Un mapa real como este es sensible. Esta demo no cifra ni guarda: para datos reales, usa un programa y un cifrado en los que confíes.',
-    cards: 'Tarjetas', cardsNote: 'Texto abierto, con enlaces por nombre. No es un .kip hasta que un programa lo cifra.', copy: 'Copiar', copied: 'Copiado', select: 'Seleccionado, ahora cópialo',
+    cards: 'Tarjetas', cardsNote: 'Escritas a mano, con enlaces por nombre. No es un .kip hasta que un programa lo cifra.', uids: 'Ver UIDs', names: 'Ver nombres', cardsUids: 'Como quedan antes de cifrarse: cada enlace es un UID. Sigue siendo texto abierto, no un .kip.', copy: 'Copiar', copied: 'Copiado', select: 'Seleccionado, ahora cópialo',
     you: 'Tú', add: n => `Agregar desde ${n}`, or: 'existente', orLong: 'Conectar algo que ya tienes', alias: 'Un enlace a algo de otra rama',
     cols: ['Nombre', 'Relación', 'Tipo', 'Valor'], count: (n, k) => `${n} elementos, ${k} enlaces`, links: 'Conexiones', none: 'Todavía nada. Agrega una rama.',
     lose: '¿Y si lo pierdo?', leak: '¿Y si se le filtra?', back: 'Volver', del: 'Borrar',
@@ -208,12 +208,14 @@ const ACCOUNTS = {                                    // accounts that fit the w
 // ---------------------------------------------------------------- the cards
 const $ = id => document.getElementById(id)
 let lang = (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'
+let byUid = false                                     // the cards as text, with names or with UIDs
 let cards, at, mode = '', fresh = '', next, past = []
 const t = () => TEXT[lang]
 const L = pair => pair[lang === 'es' ? 1 : 0]
 const get = id => cards.find(c => c.id === id)
 const nameOf = c => L(c.name)
 const called = c => c.id === 'me' ? t().you : nameOf(c)
+const newUid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')
 const linksOf = (c, field) => c.links[field] || []
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 
@@ -227,7 +229,7 @@ function make(type, from, hint) {
   const id = 'c' + next++, num = String(next % 100).padStart(2, '0')
   const user = pick[0].toLowerCase().replace(/ /g, '.')
   const value = {email: `${pick[2]}${n > 1 ? n : ''}@example.com`, phone: `555 01${num}`, address: pick[2], person: `${user}@example.com`}[type] || ''
-  const c = {id, type, name: [pick[0], pick[1]], value, parent: from, links: {}}
+  const c = {id, uid: newUid(), type, name: [pick[0], pick[1]], value, parent: from, links: {}}
   cards.push(c)
   return c
 }
@@ -291,18 +293,20 @@ function remove(c) {
   at = get(c.parent) ? c.parent : 'me'
 }
 
-// ---------------------------------------------------------------- the cards as text (SPEC 6)
+// ---------------------------------------------------------------- the cards as text: by hand (SPEC 6), or with UIDs, as they are sealed (SPEC 4)
 const esc = s => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;')
 function written() {
-  const out = [['== VAULT ==', ''], ['BEGIN:VAULT', ''], ['VERSION:1', ''], [`ME:${esc(nameOf(get('me')))}`, ''], ['END:VAULT', ''], ['', '']]
+  const point = c => byUid ? c.uid : esc(nameOf(c))
+  const out = [['== VAULT ==', ''], ['BEGIN:VAULT', ''], ['VERSION:1', ''], [`ME:${point(get('me'))}`, ''], ['END:VAULT', ''], ['', '']]
   const part = (title, list, kind) => {
     if (!list.length) return
     out.push([`== ${title} ==`, ''])
     for (const c of list) {
-      const lines = [`BEGIN:${kind}`, `FN:${esc(nameOf(c))}`]
+      const lines = [`BEGIN:${kind}`, ...byUid && kind === 'VCARD' ? ['VERSION:3.0'] : [], ...byUid ? [`UID:${c.uid}`] : [], `FN:${esc(nameOf(c))}`,
+        ...byUid && kind === 'VCARD' ? [`N:;${esc(nameOf(c))};;;`] : []]
       if (kind === 'DATUM') lines.push(`TYPE:${c.type}`, ...c.value ? [`VALUE:${esc(c.value)}`] : [])
       if (kind === 'VCARD' && c.value) lines.push(`EMAIL:${c.value}`)
-      for (const f in c.links) lines.push(`${f}:${c.links[f].map(id => esc(nameOf(get(id)))).join(',')}`)
+      for (const f in c.links) lines.push(`${f}:${c.links[f].map(id => point(get(id))).join(',')}`)
       out.push(...[...lines, `END:${kind}`].map(x => [x, c.id]), ['', ''])
     }
   }
@@ -457,7 +461,8 @@ function draw() {
   for (const k of ['title', 'undo', 'sample', 'clear', 'lang', 'copy']) $(k).textContent = t()[k]
   $('warn').innerHTML = t().warn                      // a fixed text of this page
   $('cardsTitle').textContent = t().cards
-  $('cardsNote').textContent = t().cardsNote
+  $('cardsNote').textContent = byUid ? t().cardsUids : t().cardsNote
+  $('form').textContent = byUid ? t().names : t().uids
   $('map').setAttribute('aria-label', t().title)
   $('undo').disabled = !past.length
   drawMap(); drawSide(); drawText()
@@ -483,7 +488,7 @@ function change(f) {
 }
 function undo() { if (past.length) { [cards, at, next] = JSON.parse(past.pop()); mode = ''; reveal(at); draw() } }
 function empty() {
-  cards = [{id: 'me', type: 'me', name: ['Luz', 'Luz'], value: '', parent: '', links: {}}]
+  cards = [{id: 'me', uid: newUid(), type: 'me', name: ['Luz', 'Luz'], value: '', parent: '', links: {}}]
   at = 'me'; next = 1
   shut.clear()
 }
@@ -512,6 +517,7 @@ $('undo').onclick = undo
 $('sample').onclick = () => change(sample)
 $('clear').onclick = () => change(empty)
 $('lang').onclick = () => { lang = lang === 'es' ? 'en' : 'es'; draw() }
+$('form').onclick = () => { byUid = !byUid; draw() }
 $('copy').onclick = async () => {
   const text = written().map(x => x[0]).join('\n')
   try { await navigator.clipboard.writeText(text); $('copy').textContent = t().copied }
