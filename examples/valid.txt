@@ -3,11 +3,6 @@ VERSION:1
 REV:2026-12-30T00:00:00Z
 ME:ex-luz
 END:VAULT
-BEGIN:GROUP
-FN:Work
-COLOR:#3366ff
-ORDER:1
-END:GROUP
 BEGIN:DATUM
 UID:ex-mail
 FN:Personal
@@ -38,6 +33,11 @@ ISSUER:Mexico
 EXPIRES:2031-05
 NOTE:In the drawer
 END:DATUM
+BEGIN:DATUM
+UID:ex-keepass
+FN:KeePass
+TYPE:other
+END:DATUM
 BEGIN:ACCOUNT
 UID:ex-google
 FN:Google
@@ -48,20 +48,22 @@ END:ACCOUNT
 BEGIN:ACCOUNT
 UID:ex-music
 FN:Music
-LOGIN-WITH:ex-google
+BASE:ex-google
 STATUS:active
-PRICE:$6 a month
+EXPIRES:2027-01-15
+NOTE:$6 a month
 END:ACCOUNT
 BEGIN:ACCOUNT
 UID:ex-bank
 FN:Bank
 BASE:ex-mail
-HAS:ex-phone,ex-passport
+HAS:ex-passport
 MFA:app,sms
+VERIFIED-BY:ex-phone
 STATUS:active
 SHARED-WITH:ex-ana
 CATEGORIES:Money,Work
-ACCESS:KeePass / Personal / My Bank
+ACCESS:ex-keepass
 NOTE:Call them if I change my number\, first thing.
 END:ACCOUNT
 BEGIN:VCARD

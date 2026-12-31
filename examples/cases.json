@@ -1,31 +1,78 @@
 [
  {
   "file": "valid.txt",
-  "what": "a bit of everything, with what would be in trouble without each thing",
+  "what": "a bit of everything: what would be in trouble without each thing, and what each one has",
   "depend": {
-   "ex-phone": [
+   "ex-phone": {
+    "ex-mail": [
+     "VERIFIED-BY"
+    ],
+    "ex-google": [
+     "BASE"
+    ],
+    "ex-bank": [
+     "BASE",
+     "VERIFIED-BY"
+    ],
+    "ex-music": [
+     "BASE"
+    ]
+   },
+   "ex-old": {
+    "ex-mail": [
+     "VERIFIED-BY"
+    ],
+    "ex-google": [
+     "BASE"
+    ],
+    "ex-bank": [
+     "BASE"
+    ],
+    "ex-music": [
+     "BASE"
+    ]
+   },
+   "ex-mail": {
+    "ex-google": [
+     "BASE"
+    ],
+    "ex-bank": [
+     "BASE"
+    ],
+    "ex-music": [
+     "BASE"
+    ]
+   },
+   "ex-google": {
+    "ex-music": [
+     "BASE"
+    ]
+   },
+   "ex-keepass": {
+    "ex-bank": [
+     "ACCESS"
+    ]
+   },
+   "ex-bank": {},
+   "ex-passport": {},
+   "ex-ana": {}
+  },
+  "exposed": {
+   "ex-bank": [
+    "ex-passport",
     "ex-mail",
-    "ex-google",
-    "ex-bank",
-    "ex-music"
+    "ex-phone"
    ],
-   "ex-old": [
-    "ex-mail",
-    "ex-google",
-    "ex-bank",
-    "ex-music"
-   ],
-   "ex-mail": [
-    "ex-google",
-    "ex-bank",
-    "ex-music"
-   ],
-   "ex-google": [
-    "ex-music"
-   ],
-   "ex-bank": [],
-   "ex-passport": []
-  }
+   "ex-music": [],
+   "ex-ana": [
+    "ex-phone"
+   ]
+  },
+  "groups": [
+   "Money",
+   "Work",
+   "Family"
+  ]
  },
  {
   "file": "unknown.txt",
@@ -54,27 +101,157 @@
   }
  },
  {
-  "file": "empty-group.txt",
-  "what": "a group with nobody and a link to nothing are both kept",
+  "file": "dangling.txt",
+  "what": "a link to nothing, one to the wrong kind of card, an ACCESS that is text and a card nobody knows: all kept",
   "groups": [
-   "Travel"
-  ]
+   "Money"
+  ],
+  "links": {
+   "a": {
+    "BASE": [],
+    "SHARED-WITH": [],
+    "ACCESS": []
+   }
+  }
+ },
+ {
+  "file": "roots.txt",
+  "what": "what an email and a phone stand on, a person who helps to recover, and the place with the keys",
+  "depend": {
+   "carrier": {
+    "phone": [
+     "BASE"
+    ],
+    "mail": [
+     "VERIFIED-BY"
+    ],
+    "shop": [
+     "BASE",
+     "VERIFIED-BY"
+    ]
+   },
+   "domain": {
+    "mail": [
+     "BASE"
+    ],
+    "shop": [
+     "BASE"
+    ]
+   },
+   "kee": {
+    "domain": [
+     "ACCESS"
+    ],
+    "mail": [
+     "BASE",
+     "ACCESS"
+    ],
+    "shop": [
+     "BASE"
+    ]
+   },
+   "ana": {
+    "mail": [
+     "VERIFIED-BY"
+    ],
+    "shop": [
+     "BASE"
+    ]
+   },
+   "key": {
+    "mail": [
+     "VERIFIED-BY"
+    ],
+    "shop": [
+     "BASE",
+     "VERIFIED-BY"
+    ]
+   }
+  },
+  "exposed": {
+   "shop": [
+    "mail",
+    "phone"
+   ]
+  }
+ },
+ {
+  "file": "closed.txt",
+  "what": "what is closed isn't in trouble and nothing is followed through it, but it still has your data",
+  "depend": {
+   "p": {},
+   "old": {
+    "shop": [
+     "BASE"
+    ]
+   }
+  },
+  "exposed": {
+   "gym": [
+    "p",
+    "old"
+   ]
+  }
+ },
+ {
+  "file": "change.txt",
+  "what": "one value changes, and nothing else",
+  "change": {
+   "uid": "v",
+   "field": "EMAIL",
+   "value": "elena.new@example.com"
+  },
+  "after": "change-value.txt"
+ },
+ {
+  "file": "change.txt",
+  "what": "a line is taken out with its label, and nothing else",
+  "change": {
+   "uid": "v",
+   "field": "EMAIL",
+   "value": null
+  },
+  "after": "change-remove.txt"
+ },
+ {
+  "file": "two-vaults.txt",
+  "what": "two VAULT cards: it says so, and doesn't save over it",
+  "damaged": true
+ },
+ {
+  "file": "no-version.txt",
+  "what": "a VAULT without VERSION",
+  "refused": "unknown-version"
  },
  {
   "file": "circles.txt",
   "what": "following the links ends",
   "depend": {
-   "m1": [
-    "m2"
-   ],
-   "a1": [
-    "a2"
-   ]
+   "m1": {
+    "m2": [
+     "VERIFIED-BY"
+    ]
+   },
+   "a1": {
+    "a2": [
+     "BASE"
+    ]
+   }
   }
  },
  {
   "file": "repeated.txt",
-  "what": "two cards with one UID, and a field twice: all kept, the link goes nowhere, the first field counts"
+  "what": "two cards with one UID, and a field twice: all kept, the link goes nowhere, the first field counts",
+  "values": {
+   "a": {
+    "FN": "Bank"
+   }
+  },
+  "links": {
+   "a": {
+    "BASE": []
+   }
+  }
  },
  {
   "file": "no-end.txt",
@@ -124,11 +301,16 @@
      "Personal"
     ],
     "HAS": [
-     "My phone",
      "Passport"
     ],
     "SHARED-WITH": [
      "Ana"
+    ],
+    "VERIFIED-BY": [
+     "My phone"
+    ],
+    "ACCESS": [
+     "KeePass"
     ]
    },
    "Ana": {
@@ -155,7 +337,8 @@
    "Forum": {
     "BASE": [
      "Personal"
-    ]
+    ],
+    "ACCESS": []
    }
   },
   "values": {

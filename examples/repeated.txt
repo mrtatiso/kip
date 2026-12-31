@@ -9,11 +9,11 @@ END:DATUM
 BEGIN:DATUM
 UID:same
 FN:Two
-FN:Three
 TYPE:phone
 END:DATUM
 BEGIN:ACCOUNT
 UID:a
 FN:Bank
+FN:Another name
 BASE:same
 END:ACCOUNT

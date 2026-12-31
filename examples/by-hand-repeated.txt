@@ -4,12 +4,6 @@ VERSION:1
 ME:Luz
 END:VAULT
 
-== GROUPS ==
-BEGIN:GROUP
-FN:Work
-COLOR:#3366ff
-END:GROUP
-
 == MY DATA ==
 BEGIN:DATUM
 FN:Personal
@@ -40,15 +34,22 @@ EXPIRES:2031-05
 NOTE:In the drawer
 END:DATUM
 
+BEGIN:DATUM
+FN:KeePass
+TYPE:other
+NOTE:A copy on the USB drive
+END:DATUM
+
 == MY ACCOUNTS ==
 BEGIN:ACCOUNT
 FN:Bank
 BASE:Personal
-HAS:My phone,Passport
+HAS:Passport
 MFA:app,sms
+VERIFIED-BY:My phone
 SHARED-WITH:Ana
 CATEGORIES:Money,Work
-ACCESS:In my password manager
+ACCESS:KeePass
 END:ACCOUNT
 
 == PEOPLE ==

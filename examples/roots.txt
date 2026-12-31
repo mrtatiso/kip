@@ -1,0 +1,48 @@
+BEGIN:VAULT
+VERSION:1
+END:VAULT
+BEGIN:ACCOUNT
+UID:carrier
+FN:Phone company
+END:ACCOUNT
+BEGIN:ACCOUNT
+UID:domain
+FN:Domain
+ACCESS:kee
+END:ACCOUNT
+BEGIN:DATUM
+UID:phone
+FN:My phone
+TYPE:phone
+BASE:carrier
+END:DATUM
+BEGIN:DATUM
+UID:mail
+FN:Main email
+TYPE:email
+BASE:domain
+VERIFIED-BY:phone,ana,key
+ACCESS:kee
+END:DATUM
+BEGIN:DATUM
+UID:key
+FN:Security key
+TYPE:device
+END:DATUM
+BEGIN:DATUM
+UID:kee
+FN:KeePass
+TYPE:other
+END:DATUM
+BEGIN:ACCOUNT
+UID:shop
+FN:Shop
+BASE:mail,phone
+VERIFIED-BY:phone,key
+END:ACCOUNT
+BEGIN:VCARD
+VERSION:3.0
+UID:ana
+FN:Ana
+N:;Ana;;;
+END:VCARD

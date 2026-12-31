@@ -1,0 +1,17 @@
+BEGIN:VAULT
+VERSION:1
+END:VAULT
+BEGIN:PLANET
+UID:p
+fn:Mars
+END:PLANET
+BEGIN:VCARD
+VERSION:3.0
+UID:v
+FN:Elena
+N:;Elena;;;
+item1.EMAIL;type=INTERNET;type=pref:elena@example.com
+item1.X-ABLabel:_$!<Work>!$_
+item2.TEL;X-NAME="a:b":555
+X-ODD:1\, 2
+END:VCARD
