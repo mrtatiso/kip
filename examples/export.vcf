@@ -1,0 +1,25 @@
+BEGIN:VCARD
+VERSION:3.0
+UID:ana
+FN:Ana
+N:;Ana;;;
+item1.TEL;type=pref:555 0102
+item1.X-ABLabel:_$!<Mobile>!$_
+NOTE:From school\, 2010
+CATEGORIES:Family,Money\, mine,Favorites
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:leo
+FN:Leo
+N:;Leo;;;
+EMAIL:leo@example.com
+CATEGORIES:Favorites
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:eva
+FN:Eva
+N:;Eva;;;
+CATEGORIES:Work
+END:VCARD

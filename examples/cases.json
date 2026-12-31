@@ -349,6 +349,41 @@
   }
  },
  {
+  "file": "by-hand-missing.txt",
+  "what": "names that aren't there and a line that isn't a field: the program says which ones. An ACCESS that is text isn't one of them",
+  "unresolved": [
+   [
+    "Personal",
+    "VERIFIED-BY",
+    "Old email"
+   ],
+   [
+    "Bank",
+    "BASE",
+    "Persnal"
+   ]
+  ],
+  "stray": [
+   "the one with the blue case"
+  ],
+  "links": {
+   "Personal": {
+    "VERIFIED-BY": [
+     "My phone"
+    ]
+   },
+   "Bank": {
+    "BASE": [],
+    "ACCESS": []
+   }
+  }
+ },
+ {
+  "file": "export.txt",
+  "what": "contacts going out: nothing says which of your data they have, a favorite is a category, and you don't go",
+  "export": "export.vcf"
+ },
+ {
   "file": "contacts-21.vcf",
   "what": "a vCard 2.1 with QUOTED-PRINTABLE becomes 3.0",
   "values": {

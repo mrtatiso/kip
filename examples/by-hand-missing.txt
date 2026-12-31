@@ -1,0 +1,17 @@
+BEGIN:DATUM
+FN:Personal
+TYPE:email
+VERIFIED-BY:My phone,Old email
+END:DATUM
+
+BEGIN:DATUM
+FN:My phone
+TYPE:phone
+the one with the blue case
+END:DATUM
+
+BEGIN:ACCOUNT
+FN:Bank
+BASE:Persnal
+ACCESS:On paper
+END:ACCOUNT
