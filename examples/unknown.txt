@@ -1,0 +1,25 @@
+BEGIN:VAULT
+VERSION:1
+X-MINE;a=b:1
+END:VAULT
+BEGIN:PLANET
+UID:p
+fn:Mars
+END:PLANET
+BEGIN:VCARD
+VERSION:3.0
+UID:v
+FN:Elena
+N:;Elena;;;
+item1.EMAIL;type=INTERNET;type=pref:elena@example.com
+item1.X-ABLabel:_$!<Work>!$_
+TEL;X-NAME="a:b;c,d":555
+TEL;CELL:556
+X-ODD_NAME:1
+END:VCARD
+BEGIN:ACCOUNT
+UID:a
+FN:Bank
+X-BLOBIE-COLOR:#f48aa0
+STATUS:something else
+END:ACCOUNT

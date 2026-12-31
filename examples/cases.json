@@ -1,0 +1,146 @@
+[
+ {
+  "file": "valid.txt",
+  "what": "a bit of everything, with what would be in trouble without each thing",
+  "depend": {
+   "ex-phone": [
+    "ex-mail",
+    "ex-google",
+    "ex-bank",
+    "ex-music"
+   ],
+   "ex-old": [
+    "ex-mail",
+    "ex-google",
+    "ex-bank",
+    "ex-music"
+   ],
+   "ex-mail": [
+    "ex-google",
+    "ex-bank",
+    "ex-music"
+   ],
+   "ex-google": [
+    "ex-music"
+   ],
+   "ex-bank": [],
+   "ex-passport": []
+  }
+ },
+ {
+  "file": "unknown.txt",
+  "what": "fields, cards and lines a program doesn't know come out as they came in, in the same order",
+  "values": {
+   "v": {
+    "TEL": "555"
+   }
+  }
+ },
+ {
+  "file": "lists.txt",
+  "what": "the same values in every program",
+  "lists": {
+   "a": {
+    "CATEGORIES": [
+     "Money, mine",
+     "Work",
+     "\\",
+     "a;b"
+    ],
+    "MFA": [
+     "app"
+    ]
+   }
+  }
+ },
+ {
+  "file": "empty-group.txt",
+  "what": "a group with nobody and a link to nothing are both kept",
+  "groups": [
+   "Travel"
+  ]
+ },
+ {
+  "file": "circles.txt",
+  "what": "following the links ends",
+  "depend": {
+   "m1": [
+    "m2"
+   ],
+   "a1": [
+    "a2"
+   ]
+  }
+ },
+ {
+  "file": "repeated.txt",
+  "what": "two cards with one UID, and a field twice: all kept, the link goes nowhere, the first field counts"
+ },
+ {
+  "file": "no-end.txt",
+  "what": "it opens, the program says that a card has no END, and it doesn't save over it",
+  "damaged": true
+ },
+ {
+  "file": "secrets.txt",
+  "what": "the fields that are never kept are dropped, and the program says so",
+  "dropped": 2
+ },
+ {
+  "file": "version-2.txt",
+  "what": "a version that nobody knows yet",
+  "refused": true
+ },
+ {
+  "file": "by-hand.txt",
+  "what": "written by hand: the names become UIDs",
+  "links": {
+   "Personal": {
+    "VERIFIED-BY": [
+     "My phone",
+     "Old email"
+    ]
+   },
+   "Bank": {
+    "BASE": [
+     "Personal"
+    ],
+    "HAS": [
+     "My phone",
+     "Passport"
+    ],
+    "SHARED-WITH": [
+     "Ana"
+    ]
+   },
+   "Ana": {
+    "X-KIP-HAS": [
+     "My phone"
+    ]
+   }
+  }
+ },
+ {
+  "file": "by-hand-repeated.txt",
+  "what": "a link by name when two cards have that name: the program asks, it never guesses",
+  "refused": true
+ },
+ {
+  "file": "contacts-en.vcf",
+  "what": "the favorites of a phone become a mark, and the other groups stay as they are",
+  "favorite": true,
+  "categories": [
+   "Trabajo",
+   "Familia"
+  ]
+ },
+ {
+  "file": "contacts-es.vcf",
+  "what": "the favorites of a phone become a mark, and the other groups stay as they are",
+  "favorite": true,
+  "categories": [
+   "Trabajo",
+   "Familia"
+  ]
+ }
+]

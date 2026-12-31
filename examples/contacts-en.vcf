@@ -1,0 +1,8 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:Ana López
+N:López;Ana;;;
+item1.TEL;type=pref:555 0102
+item1.X-ABLabel:_$!<Mobile>!$_
+CATEGORIES:Trabajo,Favorites,Familia
+END:VCARD

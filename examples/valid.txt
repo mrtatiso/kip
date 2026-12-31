@@ -1,0 +1,83 @@
+BEGIN:VAULT
+VERSION:1
+REV:2026-12-30T00:00:00Z
+ME:ex-luz
+END:VAULT
+BEGIN:GROUP
+FN:Work
+COLOR:#3366ff
+ORDER:1
+END:GROUP
+BEGIN:DATUM
+UID:ex-mail
+FN:Personal
+TYPE:email
+VALUE:luz@example.com
+VERIFIED-BY:ex-phone,ex-old
+MFA:app
+FAVORITE:1
+END:DATUM
+BEGIN:DATUM
+UID:ex-old
+FN:Old email
+TYPE:email
+VALUE:luz.old@example.com
+STATUS:active
+END:DATUM
+BEGIN:DATUM
+UID:ex-phone
+FN:My phone
+TYPE:phone
+VALUE:555 0101
+END:DATUM
+BEGIN:DATUM
+UID:ex-passport
+FN:Passport
+TYPE:document
+ISSUER:Mexico
+EXPIRES:2031-05
+NOTE:In the drawer
+END:DATUM
+BEGIN:ACCOUNT
+UID:ex-google
+FN:Google
+BASE:ex-mail
+MFA:app,key
+STATUS:active
+END:ACCOUNT
+BEGIN:ACCOUNT
+UID:ex-music
+FN:Music
+LOGIN-WITH:ex-google
+STATUS:active
+PRICE:$6 a month
+END:ACCOUNT
+BEGIN:ACCOUNT
+UID:ex-bank
+FN:Bank
+BASE:ex-mail
+HAS:ex-phone,ex-passport
+MFA:app,sms
+STATUS:active
+SHARED-WITH:ex-ana
+CATEGORIES:Money,Work
+ACCESS:KeePass / Personal / My Bank
+NOTE:Call them if I change my number\, first thing.
+END:ACCOUNT
+BEGIN:VCARD
+VERSION:3.0
+UID:ex-luz
+FN:Luz
+N:;Luz;;;
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:ex-ana
+FN:Ana
+N:;Ana;;;
+EMAIL:ana@example.com
+CATEGORIES:Family,Work
+X-SOCIALPROFILE;TYPE=instagram:https://instagram.com/ana
+X-KIP-FAVORITE:1
+X-KIP-HAS:ex-phone
+END:VCARD
